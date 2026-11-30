@@ -16,6 +16,7 @@ const ARQUIVOS_ESTATICOS = [
   './index.html',
   '../supabase.js',
   '../base/nucleo.js',
+  '../base/ultimo.js',
   '../corpo/perfil.js',
   '../base/tokens.css',
   '../base/componentes.css',

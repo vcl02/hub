@@ -829,6 +829,29 @@ test('núcleo comum (base/nucleo.js): com cabeçalho, carregado uma vez pela pá
   assert.ok(!scriptsDe(ler('fin/index.html')).some((s) => s.includes('nucleo')));
 });
 
+test('app anterior (base/ultimo.js): todo app o carrega uma vez e guarda no service worker; a página inicial não', () => {
+  for (const [pagina, sw] of [
+    ['tr/index.html', 'tr/sw.js'],
+    ['al/index.html', 'al/sw.js'],
+    ['corpo/index.html', 'corpo/sw.js'],
+    ['agua/index.html', 'agua/sw.js'],
+    ['notas/index.html', 'notas/sw.js'],
+    ['fin/index.html', 'fin/service-worker.js'],
+  ]) {
+    assert.equal(
+      scriptsDe(ler(pagina)).filter((s) => s === '../base/ultimo.js').length,
+      1,
+      pagina
+    );
+    assert.ok(
+      doApp(sw, ['ARQUIVOS_ESTATICOS']).ARQUIVOS_ESTATICOS.includes('../base/ultimo.js'),
+      `${sw} não guarda o botão do app anterior`
+    );
+  }
+
+  assert.ok(!scriptsDe(ler('index.html')).some((s) => s.includes('ultimo')));
+});
+
 test('base comum: tokens e componentes existem, a referência carrega os dois e mostra cada módulo com a própria cor', () => {
   const tokens = ler('base/tokens.css'),
     comp = ler('base/componentes.css'),

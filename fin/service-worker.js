@@ -8,6 +8,7 @@ const ARQUIVOS_ESTATICOS = [
   './manifest.webmanifest',
   '../base/tokens.css',
   '../base/componentes.css',
+  '../base/ultimo.js',
   './css/base.css',
   './css/dashboard.css',
   './css/forms.css',
