@@ -93,6 +93,8 @@ test('toda função de js/supabase-api.js que escreve no banco está coberta pel
     proximaRecorrencia: 'numera a série (rpc), não grava linha: não recarrega',
     inserirLancamento: 'só chama inserirLancamentos (testada)',
     atualizarLancamento: 'só chama atualizarLancamentos (testada)',
+    gravarCortes:
+      'grava o corte da série antes do DELETE, que é quem recarrega (excluirLancamento, testada)',
     gravarMeta: 'núcleo de inserirMeta, atualizarMeta e excluirMeta (testadas)',
   };
 

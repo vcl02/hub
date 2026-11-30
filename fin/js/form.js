@@ -1316,17 +1316,54 @@ async function corrigeRecorrenciasDuplicadasNoIntervalo(idxInicio, idxFim) {
 // e até o limite — então repetir não cria nada. Copiam nome, categoria, valor, Crédito,
 // Frequência, lote, canal, prio, Reserva, Comprometido e pra_sempre; nascem em aberto e sem
 // obs; no Crédito, a fatura anda com a data (faturaDaOcorrencia). Só linhas reais (id > 0).
-function ocorrenciasPraSempreQueFaltam(linhas, limite = DATA_LIMITE_RECORRENCIA) {
+// Grupo da série pra sempre: nome + categoria, sem espaço nas pontas e em minúsculas (mesma
+// chave de fin_serie_corte, migration 44).
+const chaveDoGrupoPraSempre = (r) =>
+  `${String(r.nome ?? '')
+    .trim()
+    .toLowerCase()}|${String(r.categ ?? '')
+    .trim()
+    .toLowerCase()}`;
+
+// O que a exclusão deixa registrado pro Consolidar tudo não recriar. Só linhas reais pra sempre
+// e com data. 'esta': pula a data de cada uma. 'proximas': a série acaba na data da mais antiga
+// de cada grupo. 'todas': nada (sem linhas pra sempre, não há o que recriar).
+function cortesDaExclusao(linhas, escopo) {
+  const reais = linhas.filter((r) => r.pra_sempre && r.data && r.id > 0 && !r._sim);
+
+  if (escopo === 'todas') return [];
+
+  if (escopo === 'proximas') {
+    const inicio = new Map();
+
+    reais.forEach((r) => {
+      const chave = chaveDoGrupoPraSempre(r),
+        data = dataISO(r.data);
+
+      if (!inicio.has(chave) || data < inicio.get(chave)) inicio.set(chave, data);
+    });
+
+    return [...inicio].map(([chave, data]) => ({ chave, data, fim: true }));
+  }
+
+  return reais.map((r) => ({
+    chave: chaveDoGrupoPraSempre(r),
+    data: dataISO(r.data),
+    fim: false,
+  }));
+}
+
+function ocorrenciasPraSempreQueFaltam(
+  linhas,
+  limite = DATA_LIMITE_RECORRENCIA,
+  cortes = Estado.cortes || []
+) {
   const grupos = new Map();
 
   linhas
     .filter((r) => r.pra_sempre && r.data && r.id > 0 && !r._sim)
     .forEach((r) => {
-      const chave = `${String(r.nome ?? '')
-        .trim()
-        .toLowerCase()}|${String(r.categ ?? '')
-        .trim()
-        .toLowerCase()}`;
+      const chave = chaveDoGrupoPraSempre(r);
 
       if (!grupos.has(chave)) grupos.set(chave, []);
       grupos.get(chave).push(r);
@@ -1349,8 +1386,18 @@ function ocorrenciasPraSempreQueFaltam(linhas, limite = DATA_LIMITE_RECORRENCIA)
 
       const novas = [];
 
+      const chave = chaveDoGrupoPraSempre(modelo);
+      const doGrupo = cortes.filter((c) => c.chave === chave);
+      const fimDaSerie = doGrupo.filter((c) => c.fim).map((c) => dataISO(c.data));
+      const corteMaisCedo = fimDaSerie.length ? fimDaSerie.sort()[0] : null;
+      const puladas = new Set(doGrupo.filter((c) => !c.fim).map((c) => dataISO(c.data)));
+
       for (let p = 1; dataDaOcorrencia(inicio, p, freq) <= limite; p++) {
         const data = dataDaOcorrencia(inicio, p, freq);
+
+        if (corteMaisCedo && data >= corteMaisCedo) break;
+
+        if (puladas.has(data)) continue;
 
         novas.push({
           data,
@@ -1616,7 +1663,7 @@ function perguntaDaExclusao(linhas) {
 // Exclusão sequencial, a mesma do confirm() e do modal de série: real vai pro banco uma a uma,
 // simulada só sai da memória. A trava é o próprio Excluir desativado, que vale também pros
 // botões do modal: um 2º toque (ou o toque duplo) com o DELETE no ar não exclui de novo.
-async function excluirLinhas(linhas) {
+async function excluirLinhas(linhas, escopo = 'esta') {
   if (el('seldel').disabled) return; // trava clique duplo enquanto o DELETE esta no ar
   const todasSimuladas = linhas.every(exclusaoEhSimulada);
   const modal = el('modalExcluirSerie');
@@ -1630,6 +1677,19 @@ async function excluirLinhas(linhas) {
     el('tituloExcluirSerie').textContent = todasSimuladas ? 'Ocultando…' : 'Excluindo…';
 
   try {
+    // Antes de apagar: se o corte não grava, nada é excluído (senão o Consolidar tudo recriaria).
+    const cortes = Estado.temCortes
+      ? cortesDaExclusao(
+          linhas.filter((r) => !exclusaoEhSimulada(r)),
+          escopo
+        )
+      : [];
+
+    if (cortes.length) {
+      await gravarCortes(cortes);
+      Estado.cortes.push(...cortes);
+    }
+
     for (const r of linhas) {
       if (!exclusaoEhSimulada(r)) await excluirLancamento(r.id);
       const i = Estado.lancamentos.findIndex((x) => String(x.id) == String(r.id));
@@ -1727,7 +1787,7 @@ botoesDeEscopo.forEach((botao) => {
   botao.onclick = () => {
     const linhas = linhasPorEscopo[botao.dataset.escopo];
 
-    if (linhas) excluirLinhas(linhas);
+    if (linhas) excluirLinhas(linhas, botao.dataset.escopo);
   };
 });
 el('cancelaExcluirSerie').onclick = () => modalExcluirSerie.close();

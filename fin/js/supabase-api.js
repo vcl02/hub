@@ -375,10 +375,49 @@ const inserirMeta = (campos) => gravarMeta('POST', null, campos);
 const atualizarMeta = (id, campos) => gravarMeta('PATCH', id, campos);
 const excluirMeta = (id) => gravarMeta('DELETE', id, null);
 
+// Cortes de séries pra sempre (fin_serie_corte, migration 44): sem a tabela (404), o Consolidar
+// tudo segue como antes, sem lembrar o que foi excluído.
+async function carregarCortes() {
+  try {
+    Estado.cortes = (await buscar(TABELA_FIN_SERIE_CORTE)).map((c) => ({
+      ...c,
+      data: dataISO(c.data),
+    }));
+    Estado.temCortes = true;
+  } catch (err) {
+    if (!/: 404 |PGRST205/.test(err.message)) throw err;
+    Estado.cortes = [];
+    Estado.temCortes = false;
+  }
+}
+
+// Grava os cortes antes de excluir as linhas: se isto falhar nada é excluído. Repetir é seguro
+// (unique chave + data + fim, duplicata ignorada), então tem retentativa.
+const gravarCortes = async (cortes) =>
+  comRetentativas(async () => {
+    const r = await fetchComLimite(
+      `${API}/rest/v1/${TABELA_FIN_SERIE_CORTE}?on_conflict=chave,data,fim`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: KEY,
+          Authorization: 'Bearer ' + (await tokenAtual()),
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=ignore-duplicates,return=minimal',
+        },
+        body: JSON.stringify(cortes),
+      },
+      'gravar corte da série'
+    );
+
+    if (!r.ok) throw Error(`gravar corte da série: ${r.status} ${r.texto}`);
+  });
+
 async function carregarDados() {
   const lancamentosCrus = await buscar(TABELA_FIN);
 
   await carregarMetas();
+  await carregarCortes();
   // fin.pra_sempre vem da migration 31: sem ela, o app não mostra nem grava o campo.
   Estado.temPraSempre = lancamentosCrus.some((r) => 'pra_sempre' in r);
   // Os ciclos são as linhas de fin_ciclo (inicio/fim, migration 26). Sem a tabela nesse

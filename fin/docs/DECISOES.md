@@ -250,3 +250,9 @@ Auditoria dos lotes A e B (02/11/2026):
 ## Relógio falso pausado (02/11/2026)
 
 - O helper de navegador do Fin usa `../tests/relogio.mjs`, o mesmo relógio pausado de todos os apps e da raiz: nasce até 5 min antes e é pausado no horário pedido. A regra está em `../docs/DIRETRIZES.md`, seção 3.
+
+## Exclusão de série pra sempre não volta (30/11/2026)
+
+- Pedido do mantenedor: o que ele exclui com "Só esta" ou "Esta e as próximas" nunca volta com o Consolidar tudo. Antes, a exclusão apagava a linha sem deixar rastro e `ocorrenciasPraSempreQueFaltam` recriava a partir da última que sobrava.
+- Sem lugar no banco não há como lembrar (localStorage divergiria entre aparelhos), então a migration 44 cria `fin_serie_corte` (chave, data, fim). Só data pulada e fim da série, em vez de uma linha por data apagada.
+- Gravar o corte vem antes do DELETE: se falha, nada é excluído. "Todas" não grava, porque sem linhas pra sempre não há o que recriar. Cortes não são apagados pelo app; a saída é pelo DataGrip.

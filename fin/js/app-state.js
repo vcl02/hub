@@ -10,6 +10,7 @@ const TABELA_FIN = 'fin';
 // Garantia), uma linha por ciclo (migrations 25 e 26).
 const TABELA_FIN_CICLO = 'fin_ciclo';
 const TABELA_FIN_META = 'fin_meta'; // metas (migration 36)
+const TABELA_FIN_SERIE_CORTE = 'fin_serie_corte'; // exclusões de séries pra sempre (migration 44)
 
 const MESES = [
   'Janeiro',
@@ -94,6 +95,9 @@ const Estado = {
   // Metas (fin_meta, migration 36). Vazio sem a tabela: o resto do app segue igual.
   metas: [],
   temMetas: false,
+  // Exclusões de séries pra sempre (fin_serie_corte, migration 44). Sem a tabela: [] e o app segue como antes.
+  cortes: [],
+  temCortes: false,
   // id do ciclo -> linha de fin_ciclo (escolhas vazias = padrões/herança).
   limitesPorCiclo: new Map(),
   ultimaCarga: 0,

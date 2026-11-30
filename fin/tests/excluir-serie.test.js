@@ -410,3 +410,64 @@ test('linhasDaSerie: "próximas" é maior ou igual: outra linha com a mesma data
   assert.equal(dep.length, 2);
   assert.ok(dep.includes(a) && dep.includes(b));
 });
+
+test('excluirLinhas: série pra sempre grava o corte antes do DELETE; se o corte falha, nada é excluído; Todas não grava', async () => {
+  const sempre = (id, data) => real(id, { pra_sempre: true, data, categ: 'Casa' });
+
+  const { api, reg, liberar, c } = montar({
+    lancamentos: [sempre(1, '2029-01-15'), sempre(2, '2029-02-15')],
+  });
+
+  vm.runInContext(
+    `${trecho('const chaveDoGrupoPraSempre', 'function ocorrenciasPraSempreQueFaltam')}
+globalThis.cortesDaExclusao = cortesDaExclusao;`,
+    c
+  );
+  c.dataISO = (s) => String(s || '').slice(0, 10);
+  c.Estado.temCortes = true;
+  c.Estado.cortes = [];
+  c.gravarCortes = async (cortes) => {
+    reg.deletes.push(['cortes', cortes]);
+
+    if (c.falharCorte) throw Error('corte sem sinal');
+  };
+
+  liberar();
+
+  // Esta e as próximas: um corte de fim, gravado antes do primeiro DELETE.
+  await api.excluirLinhas([sempre(1, '2029-01-15'), sempre(2, '2029-02-15')], 'proximas');
+  assert.deepEqual(JSON.parse(JSON.stringify(reg.deletes)), [
+    [
+      'cortes',
+      [
+        { chave: 'conta 1|casa', data: '2029-01-15', fim: true },
+        { chave: 'conta 2|casa', data: '2029-02-15', fim: true },
+      ],
+    ],
+    1,
+    2,
+  ]);
+
+  // Só esta: corte de data pulada.
+  reg.deletes.length = 0;
+  await api.excluirLinhas([sempre(3, '2029-03-15')], 'esta');
+  assert.deepEqual(JSON.parse(JSON.stringify(reg.deletes[0])), [
+    'cortes',
+    [{ chave: 'conta 3|casa', data: '2029-03-15', fim: false }],
+  ]);
+
+  // Corte falhou: toast, nenhum DELETE.
+  reg.deletes.length = 0;
+  c.falharCorte = true;
+  await api.excluirLinhas([sempre(4, '2029-04-15')], 'esta');
+  assert.deepEqual(JSON.parse(JSON.stringify(reg.deletes)), [
+    ['cortes', [{ chave: 'conta 4|casa', data: '2029-04-15', fim: false }]],
+  ]);
+  assert.equal(reg.toasts.at(-1)[1], 'corte sem sinal');
+
+  // Todas: nada de corte.
+  reg.deletes.length = 0;
+  c.falharCorte = false;
+  await api.excluirLinhas([sempre(5, '2029-05-15')], 'todas');
+  assert.deepEqual(JSON.parse(JSON.stringify(reg.deletes)), [5]);
+});

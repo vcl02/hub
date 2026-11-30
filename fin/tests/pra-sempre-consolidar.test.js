@@ -13,15 +13,22 @@ function carrega() {
   const contexto = vm.createContext({ MESES: [], Estado: {} });
 
   vm.runInContext(ler('js/domain.js') + ler('js/shared.js'), contexto);
-  const inicio = formulario.indexOf('function ocorrenciasPraSempreQueFaltam(');
+  const inicio = formulario.indexOf('const chaveDoGrupoPraSempre');
+  const fimFuncao = formulario.indexOf('function ocorrenciasPraSempreQueFaltam(');
 
   vm.runInContext(
-    formulario.slice(inicio, formulario.indexOf('\n}\n', inicio) + 3) +
-      'globalThis.f = ocorrenciasPraSempreQueFaltam;',
+    formulario.slice(inicio, formulario.indexOf('\n}\n', fimFuncao) + 3) +
+      'globalThis.f = ocorrenciasPraSempreQueFaltam; globalThis.cortes = cortesDaExclusao;',
     contexto
   );
 
-  return (linhas, limite) => JSON.parse(JSON.stringify(contexto.f(linhas, limite)));
+  const f = (linhas, limite, cortes) =>
+    JSON.parse(JSON.stringify(contexto.f(linhas, limite, cortes)));
+
+  f.cortes = (linhas, escopo) =>
+    JSON.parse(JSON.stringify(contexto.cortes(linhas, escopo)));
+
+  return f;
 }
 
 const linha = (extra) => ({
@@ -123,6 +130,70 @@ test('Frequência, Crédito e o que fica de fora', () => {
     f(
       [linha({ pra_sempre: false }), linha({ id: -5 }), linha({ _sim: true })],
       '2030-12-31'
+    ),
+    []
+  );
+});
+
+test('exclusão deixa corte e o Consolidar tudo respeita: só esta, esta e as próximas, todas', () => {
+  const f = carrega();
+  const serie = (...datas) => datas.map((data, i) => linha({ id: i + 1, data }));
+  const datas = (g) => g.flatMap((x) => x.novas.map((n) => n.data));
+
+  // Sem corte, apagar a última faz o Consolidar tudo recriar (o buraco que o corte fecha).
+  const semUltima = serie('2029-01-15', '2029-02-15');
+
+  assert.deepEqual(datas(f(semUltima, '2029-04-30')), ['2029-03-15', '2029-04-15']);
+
+  // Só esta: a última (2029-02-15) apagada; a data fica pulada, as de depois continuam.
+  const [ultima] = f.cortes([linha({ data: '2029-02-15' })], 'esta');
+
+  assert.deepEqual(ultima, {
+    chave: 'condomínio|apartamento',
+    data: '2029-02-15',
+    fim: false,
+  });
+  assert.deepEqual(datas(f(serie('2029-01-15'), '2029-03-31', [ultima])), ['2029-03-15']);
+
+  // Só esta no início ou no meio: não volta e não muda o resto.
+  const meio = f.cortes([linha({ data: '2029-02-15' })], 'esta');
+
+  assert.deepEqual(
+    datas(
+      f(
+        [linha({ id: 1, data: '2029-01-15' }), linha({ id: 3, data: '2029-03-15' })],
+        '2029-04-30',
+        meio
+      )
+    ),
+    ['2029-04-15']
+  );
+
+  // Esta e as próximas: um corte de fim na data da mais antiga; nada dessa data em diante.
+  const proximas = f.cortes(
+    [linha({ id: 2, data: '2029-02-15' }), linha({ id: 3, data: '2029-03-15' })],
+    'proximas'
+  );
+
+  assert.deepEqual(proximas, [
+    { chave: 'condomínio|apartamento', data: '2029-02-15', fim: true },
+  ]);
+  assert.deepEqual(f(serie('2029-01-15'), '2029-12-31', proximas), []);
+
+  // Corte de outro grupo não interfere; Todas não grava nada; linha simulada ou que não é pra sempre também não.
+  assert.deepEqual(
+    datas(
+      f(serie('2029-01-15'), '2029-02-28', [
+        { chave: 'outra|coisa', data: '2029-02-15', fim: true },
+      ])
+    ),
+    ['2029-02-15']
+  );
+  assert.deepEqual(f.cortes(serie('2029-01-15', '2029-02-15'), 'todas'), []);
+  assert.deepEqual(
+    f.cortes(
+      [linha({ _sim: true }), linha({ pra_sempre: false }), linha({ id: -2 })],
+      'esta'
     ),
     []
   );

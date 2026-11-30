@@ -504,6 +504,7 @@ Este arquivo é a referência de comportamento financeiro da aplicação. `AGENT
 - **Pra sempre até o limite:** o Consolidar tudo pelo clique, antes de tudo (as novas linhas entram nas datas e no Aporte/Resgate), cria as ocorrências que faltam em cada grupo **pra sempre** até 31/12/2032 (`DATA_LIMITE_RECORRENCIA`), com a mesma regra da migration 33 (`ocorrenciasPraSempreQueFaltam`, em `js/form.js`, junto do cadastro de séries).
   Grupo = mesmo nome + categoria; modelo = a ocorrência mais recente; Frequência = a mais recente que houver (sem ela, nada); só depois da última data, então repetir não cria nada.
   Copia nome, categoria, valor, Crédito, Frequência, lote, canal, prio, Reserva, Comprometido e pra sempre, em aberto e sem obs; no Crédito a fatura anda com a data; modelo sem lote ganha o próximo número da sequência junto com as novas.
+  **Exclusão não volta:** ao excluir uma linha pra sempre, o app grava antes em `fin_serie_corte` (migration 44): **Só esta** (ou excluir sem diálogo) grava a data, e o Consolidar tudo pula essa data (a última apagada não é recriada); **Esta e as próximas** grava o fim da série na data da mais antiga apagada, e nada é criado dessa data em diante; **Todas** não grava nada. Se o corte não grava, nada é excluído. Em simulação não grava. Série nova com o mesmo nome e categoria, depois de um fim, não é estendida por aqui: apague o corte em `fin_serie_corte` no DataGrip.
   Nunca roda na consolidação automática de 15 minutos nem na simulação. O resumo conta as ocorrências criadas e o modal lista cada grupo ("Pra sempre: Condomínio — 48 ocorrência(s), de Jan/29 a Dez/32.").
   Diferente do modal de diagnóstico de carga (que só abre por escolha do usuário, pra não interromper a consulta), este abre automaticamente porque é resposta direta a um clique explícito do próprio usuário — sem botão de fechar, mesmo padrão de clicar fora ou Esc.
   Não altera nem recalcula nada: só lê o que a varredura já gravou.
@@ -726,6 +727,8 @@ Este arquivo é a referência de comportamento financeiro da aplicação. `AGENT
 - `migrations/43-vinculos-pagamento.sql` cria `public.fin_vinculo` (trecho de quem recebe ou paga no Pix/boleto → conta prevista em `fin`, por nome sem parcela e categoria; uma pessoa pode ter várias contas), usada pela Edge Function `captura-nubank` pra marcar como paga a conta certa (ver "Contas previstas pelo celular").
   RLS só do dono pelo app e histórico em `fin_historico`; não altera nenhuma linha de `fin` e rodar de novo não muda nada.
   Coberta por `node --test tests/captura-nubank.test.js tests/tasker-atalho.test.js`.
+- `migrations/44-serie-corte.sql` cria `public.fin_serie_corte` (chave = nome + categoria da série, data, `fim`): o que a exclusão de uma série pra sempre deixa registrado pro Consolidar tudo não recriar. RLS só do dono e histórico em `fin_historico`; não altera nenhuma linha de `fin` e rodar de novo não muda nada. Sem a tabela o app segue como antes.
+  Coberta por `node --test tests/pra-sempre-consolidar.test.js tests/excluir-serie.test.js`.
 
 ## Testes
 
