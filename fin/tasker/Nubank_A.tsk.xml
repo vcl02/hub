@@ -15,6 +15,9 @@ if (m = s.match(/Compra de R\$\s?([\d.]+,\d{2}) APROVADA em (.+?) para o cartão
   tipo = "despesa_credito"; valor = m[1]; estab = m[2];
 } else if (m = s.match(/R\$\s?([\d.]+,\d{2}) em (\d+)x no crédito.*?APROVADO em (.+?)\.?$/)) {
   tipo = "despesa_credito"; valor = m[1]; parcelas = m[2]; estab = m[3];
+} else if (/NuPay/i.test(s) &amp;&amp; (m = s.match(/R\$\s?([\d.]+,\d{2}) APROVADO em (.+?)\.(?:\s|$)/))) {
+  // "NuPay entrou em ação!": crédito extra do NuPay quando o limite acabou, à vista (sem "em Nx").
+  tipo = "despesa_credito"; valor = m[1]; estab = m[2];
 } else if (/débito/i.test(s) &amp;&amp; (m = s.match(/Compra de R\$\s?([\d.]+,\d{2}) em (.+?)\.?\s*$/))) {
   tipo = "despesa_debito"; valor = m[1]; estab = m[2];
 } else if (/boleto/i.test(s) &amp;&amp; /\b(pago|paga|realizad[oa]|confirmad[oa]|efetuad[oa])\b/i.test(s) &amp;&amp;

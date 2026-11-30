@@ -150,6 +150,16 @@ test('lê crédito, NuPay em Nx e débito; Pix, boleto, cashback e o resto não 
     ),
     ['despesa_credito', '11.53', 'Uber', '3']
   );
+  // NuPay com crédito extra (limite do cartão acabou): à vista, sem "em Nx", entra como crédito.
+  assert.deepEqual(
+    campos(
+      le(
+        'NuPay entrou em ação! ✨',
+        'R$ 12,94 APROVADO em Uber. Garantimos seu pagamento com crédito extra de NuPay.'
+      )
+    ),
+    ['despesa_credito', '12.94', 'Uber', '1']
+  );
   assert.deepEqual(
     campos(le('Compra no débito aprovada', 'Compra de R$ 5,90 em EMV CMT*156596385')),
     ['despesa_debito', '5.90', 'EMV CMT*156596385', '1']
