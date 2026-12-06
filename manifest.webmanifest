@@ -6,6 +6,13 @@
   "display": "standalone",
   "background_color": "#1B1E21",
   "theme_color": "#1B1E21",
+  "shortcuts": [
+    {
+      "name": "Temp",
+      "short_name": "Temp",
+      "url": "./notas/?nota=temp&escrever=1"
+    }
+  ],
   "icons": [
     {
       "src": "./icons/hub-192.png",
