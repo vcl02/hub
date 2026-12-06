@@ -222,18 +222,66 @@
       <!-- Um hábito por linha, na cor do app; tocar abre o app. Corpo (Peso e Sono) é um hábito só, com as duas partes. App novo com hábito: linha aqui,
        hábito em habitos.js (o teste tests/hub.test.mjs confere a lista e que a pasta tem index.html). -->
       <nav class="habitos" aria-label="Hábitos">
-        <!-- Anotações: o app Notas, sem hábito (sem ofensiva nem dia), primeiro da lista, no mesmo cartão dos hábitos. O Google
-         Agenda não tem cartão: abre pelo toque na data do dia (hub.js). -->
-        <a class="app atalho" id="notas" href="notas/" style="--cor: #f2b544">
-          <img
-            class="app-icone"
-            src="icons/anotacoes.svg"
-            alt=""
-            width="44"
-            height="44"
-          />
-          <span class="hab-texto"><span class="app-nome">Anotações</span></span>
-        </a>
+        <!-- Notas, sem hábito (sem ofensiva nem dia), primeira linha da lista: Temp e Fav pequenos (abrem essas notas) e Notas
+         esticado (abre o app, como antes). O Google Agenda não tem cartão: abre pela data do dia (hub.js). -->
+        <div class="notas-linha">
+          <a
+            class="app atalho pequeno"
+            id="notas-temp"
+            href="notas/?nota=temp"
+            style="--cor: #f2b544"
+            aria-label="Temp"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 13h4l2 3h4l2-3h4" />
+              <path d="M6 5h12l2 8v6H4v-6z" />
+            </svg>
+            <span class="app-nome">Temp</span>
+          </a>
+          <a
+            class="app atalho pequeno"
+            id="notas-fav"
+            href="notas/?nota=favoritas"
+            style="--cor: #f2b544"
+            aria-label="Favoritas"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="currentColor"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"
+              />
+            </svg>
+            <span class="app-nome">Fav</span>
+          </a>
+          <a class="app atalho largo" id="notas" href="notas/" style="--cor: #f2b544">
+            <img
+              class="app-icone"
+              src="icons/anotacoes.svg"
+              alt=""
+              width="32"
+              height="32"
+            />
+            <span class="app-nome">Notas</span>
+          </a>
+        </div>
         <a class="app habito" href="tr/" data-habito="treino" style="--cor: #6e9bff">
           <img class="app-icone" src="tr/icon-192.png" alt="" width="44" height="44" />
           <span class="hab-texto"

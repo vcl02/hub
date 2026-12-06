@@ -7,7 +7,7 @@ Comportamento visível da página inicial. As regras comuns a todos os apps (tem
 - **Login antes de tudo:** a página inicial abre no login (usuário `victor` ou e-mail, e senha) e só mostra os hábitos depois de entrar. Só a conta `DONO` (a mesma do tr) passa; outra conta sai na hora. Com a sessão salva, entra direto (inclusive sem internet). Sair, no canto superior direito, pede toque duplo e encerra a sessão neste aparelho para todos os apps.
 - Hábito ou atalho não fica selecionado: destaque com mouse (`@media (hover: hover)`), teclado ou toque (`.tocado`, desde o toque; a navegação para os apps do hub espera 180 ms pra ela aparecer). Ao voltar, o tocado cresce de novo e volta ao normal sozinho em 0,7 s.
 - O app é só do mantenedor: na página inicial, só o login, os hábitos e os atalhos; nada de textos explicando como usar.
-- Quase só celular: tudo pensado para a tela do celular em pé. Sem barra de atalhos fixa embaixo (tirada em 06/12/2026): as Anotações são o primeiro cartão da lista e a Agenda abre pela data do dia.
+- Quase só celular: tudo pensado para a tela do celular em pé. Sem barra de atalhos fixa embaixo (tirada em 06/12/2026): as notas são a primeira linha da lista (Temp, Fav e Notas) e a Agenda abre pela data do dia.
 - A marca do hub é `icons/hub.svg` (favicon e login; nenhum hábito ou atalho usa a marca; o título da tela dos hábitos é só o texto, "Hábitos", no cabeçalho da base como o nome de cada módulo); `hub-32.png` (favicon de reserva), `hub-180.png` (iPhone) e `hub-192/512.png` (manifest, fundo inteiro para o sistema recortar) saem dela.
 
 ## Hábitos
@@ -25,7 +25,7 @@ Comportamento visível da página inicial. As regras comuns a todos os apps (tem
 - **Proteções:** +1 a cada semana de treino perfeita (quarta e quinta feitas, contada na quinta), no máximo 2 guardadas. Dia que falha gasta uma automaticamente, na ordem dos hábitos, e fica protegido. Tudo é recalculado dos dados a cada abertura, sem tabela própria.
 - Dados: o hub só lê (`tr_treino`, `al_registro`, `al_dia`, `corpo_medida` por `lerMedidas`, `corpo_dia`, `agua_dia`, `fin` só a categoria Besteira), com cópia em `hub-habitos.<conta>` para abrir sem internet; tabela que falha fica com a cópia. Busca de novo ao voltar para a página. O que um app ainda não enviou à nuvem (sem internet, ou a página fechada antes do envio de 0,8 s) só aparece aqui depois de enviado, menos a Alimentação: a comida e a caminhada que o al deste aparelho ainda não enviou já contam no Déficit (a página lê a cópia do al no aparelho, `al.db`/`al.base`, e usa a dela nos dias com pendência; `comPendentesDoAl`). O al também tenta enviar ao fechar a página.
 - Rede ruim (metrô): cada busca no Supabase tem limite de 15 s; estourou, a tabela fica com a cópia e a próxima busca (ao voltar para a página ou reconectar) não fica presa.
-- Sem hábito: Anotações (primeiro cartão da lista, mesmo cartão dos hábitos, sem ofensiva nem faixa da semana, fora do dia perfeito) e Agenda (sem cartão; ver abaixo). O Fin abre pelo hábito Fin (Besteira) (o gráfico dele vem na fase de gráficos).
+- Sem hábito: as notas (a primeira linha da lista, fora do dia perfeito e sem ofensiva nem faixa da semana: **Temp** e **Fav** pequenos, que abrem a Temp e as Favoritas do app Notas, e **Notas** esticado, que abre o app como antes) e Agenda (sem cartão; ver abaixo). O Fin abre pelo hábito Fin (Besteira) (o gráfico dele vem na fase de gráficos).
 
 ## Atalhos
 

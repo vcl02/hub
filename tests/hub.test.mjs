@@ -82,11 +82,11 @@ test('um hábito por linha (os de habitos.js, o Fin pela Besteira); cada um apon
   ); // mesma lista e ordem do habitos.js
   assert.deepEqual(
     atalhos.map((a) => a.href),
-    ['notas/']
-  ); // o Fin virou o hábito Besteira; as Anotações são o app Notas; os externos (class externo) à parte
+    ['notas/?nota=temp', 'notas/?nota=favoritas', 'notas/']
+  ); // a linha das notas: Temp e Fav pequenos e o app Notas (o Fin virou o hábito Besteira)
 
   for (const { href, icone, cor } of [...habitos, ...atalhos]) {
-    assert.ok(existe(`${href}index.html`), href);
+    assert.ok(existe(`${href.split('?')[0]}index.html`), href);
     assert.ok(existe(icone), icone);
     assert.ok(cor.includes('--cor:'), href); // cada um traz a cor do módulo
   }

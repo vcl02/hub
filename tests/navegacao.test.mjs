@@ -122,7 +122,9 @@ test('entrou no hub: login no tema escuro, os apps abrem direto com a mesma sess
   await entrar(pg, 'eu@teste.com', 'senha123');
   await pg.waitForSelector('#v-apps:not([hidden])');
   assert.deepEqual(await pg.$$eval('.app-nome', (s) => s.map((x) => x.textContent)), [
-    'Anotações', // o primeiro cartão, sem hábito; a Agenda não tem cartão (abre pela data)
+    'Temp', // a linha das notas, sem hábito; a Agenda não tem cartão (abre pela data)
+    'Fav',
+    'Notas',
     'Treino',
     'Alimentação',
     'Corpo (Peso e Sono)',
@@ -133,7 +135,19 @@ test('entrou no hub: login no tema escuro, os apps abrem direto com a mesma sess
   const largura = (seletor) =>
     pg.$eval(seletor, (x) => Math.round(x.getBoundingClientRect().width));
 
-  assert.equal(await largura('#notas'), await largura('a[href="tr/"]')); // mesmo cartão dos hábitos
+  // Temp e Fav pequenos, Notas esticado: a linha toda tem a largura dos cartões dos hábitos
+  const [temp, fav, notas, treino] = [
+    await largura('#notas-temp'),
+    await largura('#notas-fav'),
+    await largura('#notas'),
+    await largura('a[href="tr/"]'),
+  ];
+
+  assert.ok(temp < notas && fav < notas, `Notas esticado: ${temp} ${fav} ${notas}`);
+  assert.ok(
+    Math.abs(temp + fav + notas + 16 - treino) <= 2,
+    'a linha toda, como um hábito'
+  );
   await pg.reload(); // sessão salva: entra direto
   await pg.waitForSelector('#v-apps:not([hidden])');
   assert.equal(await pg.isVisible('#v-login'), false);

@@ -215,6 +215,43 @@ body {
   animation-delay: 0.2s;
 }
 
+/* Linha das notas: Temp e Fav pequenos (ícone e nome) e Notas esticado, na mesma altura */
+.notas-linha {
+  display: flex;
+  gap: var(--e-2);
+}
+
+.notas-linha .atalho {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e-2);
+  min-height: 56px;
+  padding: 0 var(--e-3);
+}
+
+.notas-linha .pequeno {
+  flex: 0 0 auto;
+  color: var(--cor);
+}
+
+.notas-linha .pequeno .app-nome {
+  color: var(--fg);
+  font-size: var(--t-sm);
+}
+
+.notas-linha .largo {
+  flex: 1;
+  justify-content: flex-start;
+  padding: 0 var(--e-4);
+}
+
+.habitos .notas-linha .app-icone {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+}
+
 .habito:nth-child(6) {
   animation-delay: 0.25s;
 }
