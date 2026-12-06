@@ -624,14 +624,16 @@ $('sair').addEventListener('click', async () => {
   mostrar(false);
 });
 
-// Google Agenda: no Android, um link intent abre o app (pacote com.google.android.calendar); se ele não abrir,
-// o Chrome segue para a versão web (browser_fallback_url). Fora do Android fica o link web.
-if (/Android/i.test(navigator.userAgent)) {
-  const web = $('agenda').href;
+// Google Agenda: o toque na data do dia o abre (não tem cartão). No Android, um link intent abre o app (pacote
+// com.google.android.calendar); se ele não abrir, o Chrome segue para a versão web (browser_fallback_url). Fora do Android,
+// a versão web em outra aba.
+const AGENDA_WEB = 'https://calendar.google.com/calendar/r';
 
-  $('agenda').href =
-    `intent://calendar.google.com/calendar/r#Intent;scheme=https;package=com.google.android.calendar;S.browser_fallback_url=${encodeURIComponent(web)};end`;
-}
+$('h-data').addEventListener('click', () => {
+  if (/Android/i.test(navigator.userAgent))
+    location.href = `intent://calendar.google.com/calendar/r#Intent;scheme=https;package=com.google.android.calendar;S.browser_fallback_url=${encodeURIComponent(AGENDA_WEB)};end`;
+  else open(AGENDA_WEB, '_blank', 'noopener');
+});
 
 // Toque num hábito ou atalho: a crescidinha (.tocado) aparece já no toque e, nos apps do hub, a troca de página
 // espera um instante pra ela ser vista. Ao voltar pro hub, o tocado cresce de novo e volta ao

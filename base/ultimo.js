@@ -59,6 +59,7 @@ function ultimoParaMostrar(estado, pasta) {
       pasta
     );
     localStorage.setItem('hub-atual', estado.atual);
+
     if (estado.anterior) localStorage.setItem('hub-anterior', estado.anterior);
   } catch {
     return; // localStorage indisponível: sem botão

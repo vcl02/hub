@@ -153,7 +153,7 @@
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </button>
-        <b class="dia-data" id="h-data"></b>
+        <b class="dia-data" id="h-data" role="link" title="Abrir o Google Agenda"></b>
         <button
           type="button"
           class="bt-ic"
@@ -222,6 +222,18 @@
       <!-- Um hábito por linha, na cor do app; tocar abre o app. Corpo (Peso e Sono) é um hábito só, com as duas partes. App novo com hábito: linha aqui,
        hábito em habitos.js (o teste tests/hub.test.mjs confere a lista e que a pasta tem index.html). -->
       <nav class="habitos" aria-label="Hábitos">
+        <!-- Anotações: o app Notas, sem hábito (sem ofensiva nem dia), primeiro da lista, no mesmo cartão dos hábitos. O Google
+         Agenda não tem cartão: abre pelo toque na data do dia (hub.js). -->
+        <a class="app atalho" id="notas" href="notas/" style="--cor: #f2b544">
+          <img
+            class="app-icone"
+            src="icons/anotacoes.svg"
+            alt=""
+            width="44"
+            height="44"
+          />
+          <span class="hab-texto"><span class="app-nome">Anotações</span></span>
+        </a>
         <a class="app habito" href="tr/" data-habito="treino" style="--cor: #6e9bff">
           <img class="app-icone" src="tr/icon-192.png" alt="" width="44" height="44" />
           <span class="hab-texto"
@@ -355,32 +367,6 @@
             ><b>0</b></span
           >
           <span class="hab-dias" aria-hidden="true"></span>
-        </a>
-      </nav>
-
-      <!-- Atalhos sem hábito, fixos embaixo: o Google Agenda (externo; no Android, hub.js troca o link para abrir o app) e
-       as Anotações (o app Notas, notas/). -->
-      <nav class="doca" aria-label="Atalhos">
-        <a
-          class="app atalho externo"
-          id="agenda"
-          href="https://calendar.google.com/calendar/r"
-          target="_blank"
-          rel="noopener"
-          style="--cor: #4c8df6"
-        >
-          <img class="app-icone" src="icons/agenda.svg" alt="" width="32" height="32" />
-          <span class="app-nome">Agenda</span>
-        </a>
-        <a class="app atalho" id="notas" href="notas/" style="--cor: #f2b544">
-          <img
-            class="app-icone"
-            src="icons/anotacoes.svg"
-            alt=""
-            width="32"
-            height="32"
-          />
-          <span class="app-nome">Anotações</span>
         </a>
       </nav>
     </main>

@@ -122,24 +122,18 @@ test('entrou no hub: login no tema escuro, os apps abrem direto com a mesma sess
   await entrar(pg, 'eu@teste.com', 'senha123');
   await pg.waitForSelector('#v-apps:not([hidden])');
   assert.deepEqual(await pg.$$eval('.app-nome', (s) => s.map((x) => x.textContent)), [
+    'Anotações', // o primeiro cartão, sem hábito; a Agenda não tem cartão (abre pela data)
     'Treino',
     'Alimentação',
     'Corpo (Peso e Sono)',
     'Água',
     'Fin (Besteira)',
-    'Agenda',
-    'Anotações',
   ]);
 
-  const larguras = await pg.$$eval('.doca .atalho', (L) =>
-    L.map((x) => Math.round(x.getBoundingClientRect().width))
-  );
+  const largura = (seletor) =>
+    pg.$eval(seletor, (x) => Math.round(x.getBoundingClientRect().width));
 
-  assert.equal(larguras.length, 2);
-  assert.ok(
-    Math.abs(larguras[0] - larguras[1]) <= 1,
-    `atalhos dividem a doca ao meio: ${larguras}`
-  );
+  assert.equal(await largura('#notas'), await largura('a[href="tr/"]')); // mesmo cartão dos hábitos
   await pg.reload(); // sessão salva: entra direto
   await pg.waitForSelector('#v-apps:not([hidden])');
   assert.equal(await pg.isVisible('#v-login'), false);

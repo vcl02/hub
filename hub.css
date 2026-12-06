@@ -10,7 +10,7 @@ body {
   min-height: 100%;
 }
 
-/* ---------- Conteúdo: o espaço de baixo é dos atalhos fixos ---------- */
+/* ---------- Conteúdo ---------- */
 .hub {
   display: flex;
   flex-direction: column;
@@ -19,7 +19,7 @@ body {
   margin: 0 auto;
   padding: max(var(--e-3), env(safe-area-inset-top, 0px))
     max(var(--e-4), env(safe-area-inset-right, 0px))
-    calc(96px + env(safe-area-inset-bottom, 0px))
+    max(var(--e-4), env(safe-area-inset-bottom, 0px))
     max(var(--e-4), env(safe-area-inset-left, 0px));
 }
 
@@ -39,6 +39,7 @@ body {
   text-overflow: ellipsis;
   text-transform: none;
   white-space: nowrap;
+  cursor: pointer; /* o toque na data abre o Google Agenda (hub.js) */
 }
 
 .dia-nav .dia-data::first-letter {
@@ -184,7 +185,8 @@ body {
     box-shadow 0.2s ease;
 }
 
-.habito {
+.habito,
+.habitos .atalho {
   display: grid;
   grid-template-columns: 44px 1fr auto;
   align-items: center;
@@ -213,7 +215,12 @@ body {
   animation-delay: 0.2s;
 }
 
-.habito .app-icone {
+.habito:nth-child(6) {
+  animation-delay: 0.25s;
+}
+
+.habito .app-icone,
+.habitos .atalho .app-icone {
   width: 44px;
   height: 44px;
   border-radius: var(--r);
@@ -326,53 +333,6 @@ body {
 .hab-dias .pendente {
   background: none;
   box-shadow: inset 0 0 0 1px var(--muted);
-}
-
-/* ---------- Atalhos fixos embaixo (Agenda, Anotações): dividem a largura em partes iguais, quantos forem ---------- */
-.doca {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 2;
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: var(--e-2);
-  max-width: var(--largura);
-  margin: 0 auto;
-  padding: 10px max(var(--e-4), env(safe-area-inset-right, 0px))
-    max(var(--e-3), env(safe-area-inset-bottom, 0px))
-    max(var(--e-4), env(safe-area-inset-left, 0px));
-  border-top: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
-}
-
-.atalho {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--e-2);
-  min-height: 48px;
-  padding: var(--e-2) 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: linear-gradient(160deg, var(--cor-soft), var(--surface) 70%);
-}
-
-.atalho .app-icone {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-sm);
-}
-
-.atalho .app-nome {
-  overflow: hidden;
-  font-size: var(--t-sm);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 /* Destaque com mouse (hover de verdade), teclado ou toque (.tocado, posto por hub.js e tirado

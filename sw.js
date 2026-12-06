@@ -19,7 +19,6 @@ const ARQUIVOS_ESTATICOS = [
   './base/nucleo.js',
   './manifest.webmanifest',
   './icons/hub.svg',
-  './icons/agenda.svg',
   './icons/anotacoes.svg',
   './icons/hub-32.png',
   './icons/hub-180.png',

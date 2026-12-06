@@ -93,9 +93,14 @@ test('um hábito por linha (os de habitos.js, o Fin pela Besteira); cada um apon
 
   const posicao = (classe) => tags.findIndex((e) => classes(e).includes(classe));
 
+  assert.equal(posicao('doca'), -1, 'sem doca embaixo: o Agenda abre pela data');
+
+  const iNotas = tags.findIndex((e) => e.attrs.id === 'notas'),
+    iTreino = tags.findIndex((e) => e.attrs['data-habito'] === 'treino');
+
   assert.ok(
-    posicao('habitos') >= 0 && posicao('habitos') < posicao('doca'),
-    'atalhos depois dos hábitos'
+    posicao('habitos') >= 0 && posicao('habitos') < iNotas && iNotas < iTreino,
+    'Anotações: o primeiro cartão da lista de hábitos'
   );
 });
 
@@ -244,7 +249,6 @@ test('service worker da raiz: guarda só os arquivos da página inicial (e os m�
     './corpo/perfil.js',
     './agua/bebidas.js',
     './al/gasto.js',
-    './icons/agenda.svg',
   ])
     assert.ok(arquivos.includes(f), f); // a página inicial abre sem internet
 
@@ -532,33 +536,27 @@ test('marca do hub em todo lugar: favicon, celular, login e o botão de volta no
     assert.deepEqual(png(arquivo), [lado, lado], arquivo);
 });
 
-test('atalho externo do Google Agenda: abre em outra aba; no Android, o app (intent) com a web de reserva', () => {
-  const agenda = elementoPorId(html, 'agenda', { obrigatorio: true });
-
-  assert.deepEqual(
-    [
-      agenda.tag,
-      classes(agenda),
-      agenda.attrs.href,
-      agenda.attrs.target,
-      agenda.attrs.rel,
-    ],
-    [
-      'a',
-      ['app', 'atalho', 'externo'],
-      'https://calendar.google.com/calendar/r',
-      '_blank',
-      'noopener',
-    ]
-  );
-  assert.ok(existe('icons/agenda.svg'));
-
+test('Google Agenda: sem cartão, abre pelo toque na data do dia; no Android, o app (intent) com a web de reserva', () => {
   const web = 'https://calendar.google.com/calendar/r';
 
-  assert.equal(iniciarHub().el('agenda').href, web); // fora do Android fica o link web
   assert.equal(
-    iniciarHub({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)' }).el('agenda')
-      .href,
+    tags.some((e) => e.tag === 'a' && e.attrs.href === web),
+    false
+  ); // nenhum cartão nem link da Agenda na página
+  assert.equal(elementoPorId(html, 'h-data', { obrigatorio: true }).attrs.role, 'link');
+
+  const fora = iniciarHub();
+
+  fora.el('h-data').ouvintes.click[0]();
+  assert.deepEqual(json(fora.abertos), [[web, '_blank', 'noopener']]); // fora do Android: a web em outra aba
+  assert.equal(fora.location.href, 'https://vcl02.github.io/hub/');
+
+  const android = iniciarHub({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)' });
+
+  android.el('h-data').ouvintes.click[0]();
+  assert.deepEqual(android.abertos, []);
+  assert.equal(
+    android.location.href,
     `intent://calendar.google.com/calendar/r#Intent;scheme=https;package=com.google.android.calendar;S.browser_fallback_url=${encodeURIComponent(web)};end`
   );
   assert.equal(
@@ -619,14 +617,11 @@ test('hábito ou atalho não fica selecionado ao voltar de um app: hover só com
   assert.equal(hub.ligado(agua), false);
   assert.equal(agua.foiBlur, true);
 
-  // Ctrl, Cmd ou Shift abrem em outra aba: o link segue o caminho dele; o atalho externo também
-  const agenda = hub.anchors.find((a) => a.attrs.id === 'agenda');
-
+  // Ctrl, Cmd ou Shift abrem em outra aba: o link segue o caminho dele
   for (const [a, ev] of [
     [hub.link('tr/'), { ...clique, ctrlKey: true }],
     [hub.link('tr/'), { ...clique, metaKey: true }],
     [hub.link('tr/'), { ...clique, shiftKey: true }],
-    [agenda, { ...clique }],
   ]) {
     a.ouvintes.click[0](ev);
     assert.ok(!ev.prevenido);

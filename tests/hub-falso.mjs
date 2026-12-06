@@ -83,10 +83,10 @@ export function iniciarHub({
   // links a mais na lista (por exemplo, um atalho externo com pasta própria), na mesma forma dos de index.html
   for (const attrs of linksExtras) anchors.push(elemento(attrs));
 
-  const agenda = anchors.find((a) => a.attrs.id === 'agenda');
-  const porId = { agenda };
+  const porId = {};
 
-  const janela = {},
+  const abertos = [], // open(url, alvo, recursos) chamados pela página (a data do dia abre a Agenda)
+    janela = {},
     documento = {},
     timers = [],
     registros = [],
@@ -133,6 +133,9 @@ export function iniciarHub({
     Promise,
     console,
     location,
+    open: (...argumentos) => {
+      abertos.push(argumentos);
+    },
     history: { state: null, pushState() {}, replaceState() {} },
     localStorage: { getItem: () => null, setItem() {} },
     navigator: {
@@ -223,6 +226,7 @@ export function iniciarHub({
     location,
     anchors,
     registros,
+    abertos,
     janela,
     documento,
     timers,
