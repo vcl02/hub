@@ -129,6 +129,7 @@ const marcaDoHub = (conteudo) => {
         (c) =>
           c.tag === 'circle' &&
           c.attrs.r === '2' &&
+          c.attrs.fill === 'currentColor' && // as pontas cheias, como no ícone novo
           ['5', '19'].includes(c.attrs.cx) &&
           ['5', '19'].includes(c.attrs.cy)
       ),
