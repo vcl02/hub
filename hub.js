@@ -82,13 +82,13 @@ const dadosVazios = () => ({
 const dataOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
 const horaOk = (h) => (/^\d{2}:\d{2}$/.test(h) ? h : '');
 
-async function todas(tabela) {
+async function todas(tabela, colunas = '*') {
   const R = [];
 
   for (let i = 0; ; i += 1000) {
     const { data, error } = await sb
       .from(tabela)
-      .select('*')
+      .select(colunas)
       .range(i, i + 999);
 
     if (error) throw error;
@@ -107,10 +107,14 @@ const porDia = (L, valor) =>
     return o;
   }, {});
 
+// agua_dia alimenta duas fontes (aguas e bebidas): numa busca, uma leitura só (a promessa vale até a busca seguinte).
+let leituraAgua = null;
+const linhasAgua = () => (leituraAgua ||= todas('agua_dia', 'data,aguas'));
+
 const FONTES = {
   // Treino: o dia vem do início; sem fim (treino aberto), conta o dia mas não soma no gasto. cardio = esteira depois do treino.
   treinos: async () =>
-    (await todas('tr_treino'))
+    (await todas('tr_treino', 'inicio,fim,cardio'))
       .map((t) => {
         const inicio = Date.parse(t.inicio),
           fim = Date.parse(t.fim),
@@ -131,7 +135,7 @@ const FONTES = {
   // Mesma limpeza do preparar do al (js/banco.js), pro saldo daqui ser o mesmo de lá: sem nome sai, qtd inválida = 1 (até 20),
   // kcal de 0 a 5.000; trecho com até 600 min e 60 km, até 30 por dia.
   comidas: async () =>
-    (await todas('al_registro'))
+    (await todas('al_registro', 'data,hora,nome,qtd,kcal'))
       .filter((r) => r && dataOk(r.data) && String(r.nome ?? '').trim())
       .reduce((o, r) => {
         const qtd = +r.qtd > 0 ? Math.min(+r.qtd, 20) : 1,
@@ -142,7 +146,7 @@ const FONTES = {
         return o;
       }, {}),
   trechos: async () =>
-    porDia(await todas('al_dia'), (x) =>
+    porDia(await todas('al_dia', 'data,caminhadas'), (x) =>
       Array.isArray(x.caminhadas)
         ? x.caminhadas
             .map((t) => ({
@@ -155,13 +159,13 @@ const FONTES = {
     ),
   medidas: () => lerMedidas(sb, conta),
   sonos: async () =>
-    porDia(await todas('corpo_dia'), (x) =>
+    porDia(await todas('corpo_dia', 'data,sono,sono_em'), (x) =>
       x.sono == null || isNaN(+x.sono)
         ? null
         : { sono: +x.sono, ...(x.sono_em && { sonoEm: x.sono_em }) }
     ),
   aguas: async () =>
-    porDia(await todas('agua_dia'), (x) =>
+    porDia(await linhasAgua(), (x) =>
       Array.isArray(x.aguas) ? x.aguas.reduce((s, a) => s + (+a.ml || 0), 0) : null
     ),
   // Besteira do Fin: soma por dia (data da compra) dos gastos com a categoria Besteira, pela mesma regra do teto de Besteira
@@ -209,7 +213,7 @@ const FONTES = {
   },
   // Bebidas da Água (suco, refri…): kcal por agua/bebidas.js, contam como comido no déficit (lançadas sempre no dia, com hora)
   bebidas: async () =>
-    porDia(await todas('agua_dia'), (x) => {
+    porDia(await linhasAgua(), (x) => {
       const L = (Array.isArray(x.aguas) ? x.aguas : [])
         .map((a) => ({ hora: horaOk(a?.hora), n: nutrientesBebida(a) }))
         .filter((b) => b.n);
@@ -235,6 +239,7 @@ let buscando = false;
 async function atualizarHabitos() {
   if (!conta || buscando) return;
   buscando = true;
+  leituraAgua = null;
 
   const id = conta,
     chaves = Object.keys(FONTES);
