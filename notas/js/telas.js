@@ -535,14 +535,7 @@ function rotear() {
   if (id === ID_TEMP) criarTemp(); // a Temp existe sempre: ainda não criada, nasce aqui
 
   if (id && notaPorId(id)) {
-    if (aberta !== id) {
-      abrirNota(id, false);
-
-      // ?escrever (o atalho do ícone do hub): abre já com o cursor no campo da conversa. Pedido de foco sem toque: o
-      // navegador pode não subir o teclado; o campo fica focado e um toque nele basta.
-      if (modo === 'conversa' && new URLSearchParams(location.search).has('escrever'))
-        $('c-texto').focus();
-    }
+    if (aberta !== id) abrirNota(id, false);
 
     return;
   }
