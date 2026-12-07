@@ -420,7 +420,7 @@ function estadoDesafio(desafio, marcas, hoje) {
     fimEstrita,
     fim,
     comecou,
-    marcadoHoje: marcados.has(hoje),
+    marcadoHoje: comecou && marcados.has(hoje),
     quebrouEm,
     semana,
     mapa,

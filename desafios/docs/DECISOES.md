@@ -16,6 +16,12 @@ O porquê das escolhas. A regra vigente fica em `REGRAS.md`; o jeito de trabalha
 - A manutenção conta em blocos de 7 dias a partir do 1º dia dela, não na semana do calendário: com a semana de segunda a domingo, o 1º e o último bloco teriam tamanhos que dependem do dia em que se começou. O último bloco, se mais curto, tem o limite proporcional, para cima (`ceil(limite × dias / 7)`).
 - A faixa na tela segue a semana de segunda a domingo, como a dos hábitos da página inicial (mesma leitura nos dois lugares); a conta "X/3" é a do bloco de 7 dias.
 
+## O dia da escolha (`desfecho_em`) e o recomeço de "parar" (07/12/2026)
+
+- O hábito fixo conta os blocos de 7 dias a partir do dia em que se escolheu, não do fim da manutenção: quem escolhe dias depois (ou semanas) não pode ser punido pelos dias em que o app esperava a escolha. Sem a data, esses dias entrariam nos blocos e quebrariam o desafio. Por isso `desafios_desafio.desfecho_em` (date, nula sem desfecho) é gravada no momento de decidir e zerada ao recomeçar ou desfazer o desfecho; os dias entre o fim e a escolha ficam fora do mapa. Sem `desfecho_em` (linha sem o dado), vale o dia seguinte ao fim.
+- Recomeçar um "parar" com "Cedi" marcado hoje põe o início em amanhã: com início hoje, a própria marca quebraria o desafio de novo no mesmo toque (o botão Recomeçar não faria nada). A marca fica (nunca se apaga dado) e vale como a tentativa anterior.
+- A base guardada no aparelho (`desafios.base.<conta>`) passa pela mesma limpeza do db antes de comparar com ele (`baseNormal`), como nos outros apps: mudança só de formato (coluna nova, texto com espaços) nunca vira envio pendente.
+
 ## Sem chave estrangeira entre as tabelas (07/12/2026)
 
 - `desafios_dia` não referencia `desafios_desafio`. Com chave estrangeira, a ordem dos envios passaria a importar entre aparelhos (marca enviada antes do desafio criado em outro aparelho falharia, e apagar o desafio em um aparelho derrubaria o envio das marcas do outro). Sem ela, cada linha sobe sozinha; a marca de um desafio que não existe é ignorada pela tela e não some da nuvem por este aparelho não conhecê-lo (`limparDadosDesafios`).

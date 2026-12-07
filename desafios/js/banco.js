@@ -76,7 +76,7 @@ const deLinhas = (L) =>
   );
 
 // Base guardada no aparelho passa pela mesma limpeza do db antes de comparar: mudança só de formato nunca vira "pendente"
-const baseNormal = (b) => b;
+const baseNormal = (b) => (b && typeof b === 'object' ? linhas(deLinhas(b)) : null);
 
 function diferenca(a, b) {
   // o que enviar para o servidor sair de a e chegar em b; null = nada
@@ -422,12 +422,17 @@ function arquivarDesafio(id, arquivado = true) {
   return { ok: true, desafio: desafioPorId(id) };
 }
 
-// Recomeçar: o início vira hoje (e o desfecho volta a vazio). As marcas da tentativa anterior ficam (nunca se apaga dado); antes do início, não contam.
+// Recomeçar: o início vira hoje (e o desfecho volta a vazio). As marcas da tentativa anterior ficam (nunca se apaga dado); antes do
+// início, não contam. Parar com "cedi" marcado hoje quebraria de novo no mesmo dia: o início vira amanhã.
 function recomecarDesafio(id) {
-  const x = desafioPorId(id),
-    hoje = hojeAqui();
+  const x = desafioPorId(id);
 
   if (!x) return { ok: false, erro: 'Desafio não encontrado.' };
+
+  const agora = hojeAqui(),
+    cediHoje =
+      x.tipo === 'parar' && db.marcas.some((m) => m.desafioId === id && m.data === agora),
+    hoje = cediHoje ? desafioDiaMais(agora, 1) : agora;
 
   if (x.inicio !== hoje || x.desfecho)
     mudarDb({

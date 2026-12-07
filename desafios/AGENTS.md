@@ -28,7 +28,7 @@
 Resolução deste app para cada item de `../docs/DIRETRIZES.md` (o que vale para todos fica lá).
 
 - **Migrations:** `migrations/00-desafios.sql` (as duas tabelas e o RLS, formato DataGrip). O histórico entra pela `migrations/03-historico-desafios.sql` da raiz (só `create trigger`, reaproveitando `registrar_historico_hub`). Ordem: `desafios/00`, depois a `03` da raiz.
-- **Testes:** sem navegador, as regras (`js/regras.js` em `node:vm`) e o banco com a nuvem falsa da raiz (`tests/helpers/rodar.mjs`, `../tests/nuvem-falsa.mjs`); a estrutura do app (marca do hub, tema, service worker, núcleo e app anterior) em `../tests/hub.test.mjs`. `node scripts/check.mjs` roda a sintaxe, a higiene textual e os testes.
+- **Testes:** sem navegador, as regras (`tests/regras.test.mjs`, `js/regras.js` em `node:vm`, com números fixos: padrões, validação, limpeza, `estadoDesafio` e `desafiosDeHoje`) e o banco (`tests/banco.test.mjs`: ações, dois aparelhos, formato antigo e envio sem resposta, com a nuvem falsa da raiz; `tests/helpers/rodar.mjs`, `../tests/nuvem-falsa.mjs`). Mudança em `banco.js` ou no formato das tabelas pede mutação (quebrar, ver o teste falhar, desfazer); a estrutura do app (marca do hub, tema, service worker, núcleo e app anterior) em `../tests/hub.test.mjs`. `node scripts/check.mjs` roda a sintaxe, a higiene textual e os testes.
 - **Pacotes:** sem `package.json`. `../supabase.js` da raiz e o Playwright da raiz (testes).
 - **Backups:** cópia no aparelho (`desafios.db.<conta>`) e `hub_historico` com as duas tabelas (antes e depois de cada linha).
 - **Domínio:** `/hub/desafios/`. Externo: só o Supabase (e as fontes do Google).
