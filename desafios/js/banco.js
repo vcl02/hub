@@ -53,6 +53,7 @@ function linhas(d) {
       limite: x.limite,
       inicio: x.inicio,
       desfecho: x.desfecho,
+      desfecho_em: x.desfechoEm,
       arquivado: x.arquivado,
       criada_em: x.criadaEm,
       editada_em: x.editadaEm,
@@ -375,6 +376,7 @@ function criarDesafio(entrada) {
       id: novoIdDesafios(),
       ...v.valor,
       desfecho: null,
+      desfechoEm: null,
       arquivado: false,
       criadaEm: agora,
       editadaEm: agora,
@@ -432,7 +434,13 @@ function recomecarDesafio(id) {
       ...db,
       desafios: db.desafios.map((y) =>
         y.id === id
-          ? { ...y, inicio: hoje, desfecho: null, editadaEm: instanteAgora() }
+          ? {
+              ...y,
+              inicio: hoje,
+              desfecho: null,
+              desfechoEm: null,
+              editadaEm: instanteAgora(),
+            }
           : y
       ),
     });
@@ -494,7 +502,7 @@ function desmarcarDia(desafioId, data = hojeAqui()) {
   return { ok: true };
 }
 
-// Desfecho no fim do desafio: habito (a regra da manutenção segue, sem fim) ou encerrado (sai da página inicial). null desfaz.
+// Desfecho no fim do desafio, com o dia da escolha: habito (a regra da manutenção segue, sem fim, a partir dele) ou encerrado (sai da página inicial). null desfaz.
 function decidirDesafio(id, desfecho) {
   const x = desafioPorId(id);
 
@@ -507,7 +515,14 @@ function decidirDesafio(id, desfecho) {
     mudarDb({
       ...db,
       desafios: db.desafios.map((y) =>
-        y.id === id ? { ...y, desfecho, editadaEm: instanteAgora() } : y
+        y.id === id
+          ? {
+              ...y,
+              desfecho,
+              desfechoEm: desfecho ? hojeAqui() : null,
+              editadaEm: instanteAgora(),
+            }
+          : y
       ),
     });
 

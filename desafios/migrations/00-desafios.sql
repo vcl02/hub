@@ -3,7 +3,8 @@
 -- desafios_desafio: 1 linha por desafio. titulo, tipo (fazer algo novo ou parar algo), dias da fase estrita (padrão 30: um dia
 -- fora quebra), manutencao (dias da fase de manutenção, padrão 30, contada em semanas de 7 dias), limite (vezes por semana na
 -- manutenção, padrão 3: no mínimo, para fazer, e no máximo, para parar), inicio, desfecho (no fim: habito, que segue como
--- hábito fixo com a regra da manutenção, ou encerrado, nulo enquanto não escolhe) e arquivado (escondido, sem apagar nada).
+-- hábito fixo com a regra da manutenção, ou encerrado, nulo enquanto não escolhe), desfecho_em (o dia da escolha: o hábito
+-- fixo conta a partir dele) e arquivado (escondido, sem apagar nada).
 -- desafios_dia: 1 linha por desafio e dia marcado (data, marcada_em). Marca = o que aconteceu no dia: fiz (fazer) ou cedi
 -- (parar). Dia sem linha = não fiz (fazer) ou aguentei (parar).
 -- Sem chave estrangeira entre as duas (o porquê em desafios/docs/DECISOES.md): o app ignora marca de desafio que não existe.
@@ -21,6 +22,7 @@ create table if not exists public.desafios_desafio (
   limite integer not null default 3 check (limite between 0 and 7),
   inicio date not null default current_date,
   desfecho text check (desfecho in ('habito', 'encerrado')),
+  desfecho_em date,
   arquivado boolean not null default false,
   criada_em timestamptz not null default now(),
   editada_em timestamptz not null default now(),

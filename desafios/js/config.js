@@ -1,8 +1,8 @@
 'use strict';
 /*
-  Desafios — desafios de N dias sem intervalo (fazer algo todo dia, ou ficar sem algo), agrupados em temporadas (seasons).
-  Dados no Supabase (projeto fin, tabelas desafios_temporada, desafios_desafio e desafios_dia), com cópia local para funcionar
-  sem internet (js/banco.js); as regras (estado de cada desafio e temporada, validação, limpeza do db) em js/regras.js.
+  Desafios — cada desafio é uma season: fase estrita sem intervalo (fazer algo novo todo dia, ou parar algo) e fase de
+  manutenção com limite por semana. Dados no Supabase (tabelas desafios_desafio e desafios_dia), com cópia local para
+  funcionar sem internet (js/banco.js); as regras (estado de cada desafio, validação, limpeza do db) em js/regras.js.
 */
 // Este módulo: Configuração: Supabase e conta.
 

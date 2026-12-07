@@ -23,6 +23,7 @@
   --protegido-soft: #22304a;
   --aviso: #f0a83a; /* atenção: perto do limite, ainda falta, simulação (laranja) */
   --aviso-soft: #403326;
+  --fogo: #ff8a3d; /* ofensivas e dias perfeitos (a chama) */
   /* Destaque do módulo: cada um troca só --cor (ex.: :root{--cor:#4CC9F0}); o suave e o texto sobre ele saem dela */
   --cor: #aab1b8;
   --cor-soft: color-mix(in srgb, var(--cor) 16%, var(--bg));

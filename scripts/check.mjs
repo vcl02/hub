@@ -74,7 +74,7 @@ const tarefas = [
         .map((n) => `tests/${n}`),
     ],
   ],
-  ...['fin', 'tr', 'al', 'corpo', 'agua', 'notas'].map((app) => [
+  ...['fin', 'tr', 'al', 'corpo', 'agua', 'notas', 'desafios'].map((app) => [
     app,
     app,
     ['scripts/check.mjs'],

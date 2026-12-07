@@ -542,6 +542,7 @@ for (const pagina of [
   'corpo/index.html',
   'agua/index.html',
   'notas/index.html',
+  'desafios/index.html',
 ]) {
   test(`${pagina}: nenhum script clássico da página declara um nome que o núcleo já declara`, () => {
     const pasta = path.posix.dirname(pagina),

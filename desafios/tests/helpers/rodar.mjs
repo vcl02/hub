@@ -7,7 +7,12 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { rodarBanco } from '../../../tests/nuvem-falsa.mjs';
 
-export const HUB = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+export const HUB = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..'
+);
 export const A = (a) => path.join(HUB, a);
 export const json = (x) => JSON.parse(JSON.stringify(x));
 

@@ -96,9 +96,10 @@ test('ordem de carga: supabase do hub e módulos do Corpo e da Água antes dos m
     'js/telas.js',
     'js/bootstrap.js',
   ]);
-  assert.deepEqual(scripts.slice(0, 6), [
+  assert.deepEqual(scripts.slice(0, 7), [
     '../supabase.js',
     '../base/nucleo.js',
+    '../base/ultimo.js',
     '../corpo/perfil.js',
     '../agua/bebidas.js',
     'gasto.js',

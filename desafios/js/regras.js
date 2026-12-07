@@ -1,4 +1,5 @@
 'use strict';
+
 // Regras dos Desafios, só funções puras (sem página, sem rede, sem dependências): o estado de cada desafio num dia, a validação
 // do que se digita e a limpeza do db (a mesma no app, na base guardada e na leitura do hub). No fim, a leitura para a página
 // inicial (lerDesafiosParaHub), que recebe o cliente do Supabase e só lê.
@@ -10,8 +11,9 @@
 //   2. manutenção (manutencao, padrão 30), em blocos de 7 dias contados do começo dela: fazer, no mínimo limite (3) marcas por
 //      bloco; parar, no máximo limite (3). Bloco final mais curto: limite proporcional, para cima.
 // Fora da regra, quebra (ofensiva 0; recomeçar = início novo, as marcas antigas ficam). No fim, desfecho: habito (a regra da
-// manutenção segue, em blocos de 7 dias, sem fim) ou encerrado.
-//   db = { desafios: [{ id, titulo, tipo, dias, manutencao, limite, inicio, desfecho, arquivado, criadaEm, editadaEm }],
+// manutenção segue, em blocos de 7 dias a partir do dia da escolha, sem fim) ou encerrado.
+//   db = { desafios: [{ id, titulo, tipo, dias, manutencao, limite, inicio, desfecho, desfechoEm, arquivado, criadaEm,
+//                       editadaEm }],
 //          marcas:   [{ desafioId, data, marcadaEm }] }      // marca = o que aconteceu no dia: fiz (fazer) ou cedi (parar)
 // Datas: AAAA-MM-DD no horário do aparelho; instantes em ISO (UTC).
 const DESAFIO_DIAS_PADRAO = 30, // fase estrita: pouco menos da metade de 70 (Lally et al. 2009, mediana de 66 dias; Victor)
@@ -193,6 +195,11 @@ function limparDadosDesafios(d) {
             ? x.inicio
             : desafioDiaDoInstante(Date.parse(criadaEm)),
           desfecho: DESAFIO_DESFECHOS.includes(x.desfecho) ? x.desfecho : null,
+          // o dia da escolha (sem desfecho, nenhum)
+          desfechoEm:
+            DESAFIO_DESFECHOS.includes(x.desfecho) && desafioDataOk(x.desfechoEm)
+              ? x.desfechoEm
+              : null,
           arquivado: x.arquivado === true,
           criadaEm,
           editadaEm,
@@ -233,6 +240,7 @@ const desafiosDeLinhas = (R) =>
       limite: l?.limite,
       inicio: l?.inicio,
       desfecho: l?.desfecho,
+      desfechoEm: l?.desfecho_em,
       arquivado: l?.arquivado,
       criadaEm: l?.criada_em,
       editadaEm: l?.editada_em,
@@ -294,9 +302,25 @@ function estadoDesafio(desafio, marcas, hoje) {
     marcados = desafioDiasMarcados(desafio, marcas),
     mapa = {};
 
-  // até onde olhar: o fim, ou hoje no hábito fixo depois do fim
-  const ultimo = habito && hoje > fim ? hoje : fim,
-    inicioManut = desafioDiaMais(fimEstrita, 1);
+  // Blocos de 7 dias: os da manutenção, do começo dela até o fim (o último pode ser mais curto) e, no hábito fixo, os do hábito,
+  // a partir do dia em que se escolheu (desfechoEm; nunca antes do dia seguinte ao fim) até hoje. Os dias entre o fim e a
+  // escolha ficam fora do mapa: não contam a favor nem contra.
+  const blocos = [];
+
+  for (let b = desafioDiaMais(fimEstrita, 1); b <= fim; b = desafioDiaMais(b, 7))
+    blocos.push([b, [desafioDiaMais(b, 6), fim].sort()[0]]);
+
+  if (habito) {
+    const depoisDoFim = desafioDiaMais(fim, 1),
+      escolha = desafioDataOk(desafio.desfechoEm) ? desafio.desfechoEm : depoisDoFim;
+
+    for (
+      let b = escolha > depoisDoFim ? escolha : depoisDoFim;
+      b <= hoje;
+      b = desafioDiaMais(b, 7)
+    )
+      blocos.push([b, desafioDiaMais(b, 6)]);
+  }
 
   let quebrouEm = null,
     semana = null;
@@ -312,15 +336,14 @@ function estadoDesafio(desafio, marcas, hoje) {
     else mapa[d] = 'pendente';
   }
 
-  // Manutenção (e hábito fixo), em blocos de 7 dias a partir do começo dela
-  for (let b = inicioManut; b <= ultimo; b = desafioDiaMais(b, 7)) {
-    const fimB = habito ? desafioDiaMais(b, 6) : [desafioDiaMais(b, 6), fim].sort()[0],
-      n = desafioDiasEntre(b, fimB) + 1,
+  // Manutenção e hábito fixo, bloco a bloco
+  for (const [b, fimB] of blocos) {
+    const n = desafioDiasEntre(b, fimB) + 1,
       alvo = desafioAlvoDoBloco(limite, n);
 
     let conta = 0;
 
-    for (let d = b; d <= fimB && d <= ultimo; d = desafioDiaMais(d, 1)) {
+    for (let d = b; d <= fimB; d = desafioDiaMais(d, 1)) {
       if (d > hoje) {
         mapa[d] = 'futuro';
         continue;
@@ -358,12 +381,10 @@ function estadoDesafio(desafio, marcas, hoje) {
     if (hoje >= b && hoje <= fimB) semana = { inicio: b, fim: fimB, marcas: conta, alvo };
   }
 
-  // Ofensiva: dias bons (feito ou folga) seguidos do início até ontem, mais hoje se já está bom
-  let ofensiva = 0;
-
-  if (!quebrouEm)
-    for (let d = inicio; d <= hoje && d <= ultimo; d = desafioDiaMais(d, 1))
-      if (mapa[d] === 'feito' || mapa[d] === 'folga') ofensiva++;
+  // Ofensiva: sem quebra, os dias bons (feito ou folga) até hoje (hoje só se já está bom)
+  const ofensiva = quebrouEm
+    ? 0
+    : Object.values(mapa).filter((x) => x === 'feito' || x === 'folga').length;
 
   const fase =
     !comecou || hoje <= fimEstrita

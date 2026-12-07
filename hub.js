@@ -34,7 +34,8 @@ function mostrar(logado, erro = '') {
 function destinoDaVolta() {
   const volta = new URLSearchParams(location.search).get('volta') || '';
 
-  const pastas = [...document.querySelectorAll('.app:not(.externo)')].map(
+  // [data-pasta]: a seção dos Desafios, que não tem linha fixa (as linhas vêm dos dados)
+  const pastas = [...document.querySelectorAll('.app:not(.externo), [data-pasta]')].map(
     (a) => a.dataset.pasta || a.getAttribute('href')
   );
 
@@ -77,6 +78,7 @@ const dadosVazios = () => ({
   sonos: {},
   aguas: {},
   besteiras: {},
+  desafios: null, // o db dos Desafios ({ desafios, marcas }); null = nunca lido (sem a tabela: a seção não aparece)
 });
 
 const dataOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
@@ -220,6 +222,9 @@ const FONTES = {
 
       return L.length ? L.map((b) => ({ hora: b.hora, kcal: b.n.kcal })) : null;
     }),
+  // Desafios (desafios/js/regras.js): as duas tabelas, limpas. Sem a tabela (migration ainda não aplicada), falha como as
+  // outras e fica a cópia (ou null): a seção não aparece, sem erro na tela.
+  desafios: () => lerDesafiosParaHub(sb),
 };
 
 function abrirHabitos() {
@@ -410,7 +415,87 @@ function desenhar() {
       .join('');
   }
 
+  desenharDesafios(dia, hoje, semana);
   diaNaUrl(false); // o dia pode ter sido ajustado (antes do 1º registro, virou o dia)
+}
+
+// ===== Desafios (app desafios/, regras em desafios/js/regras.js) =====
+// Uma linha por desafio de desafiosDeHoje, igual à de um hábito: o ícone do app, o título, o valor (o dia do desafio, as
+// marcas da semana na manutenção e no hábito fixo, "Quebrou"), a ofensiva e a faixa da semana. Num dia anterior, o valor e a
+// ofensiva são os daquele dia e a faixa, como a dos hábitos, a de agora. Fora do dia perfeito. Tocar abre o app (sem ?dia: é
+// uma lista, não um dia).
+const COR_DESAFIOS = '#f783ac',
+  CHAMA_DESAFIO =
+    '<svg class="chama" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.6 3.1-1 5-2.6 6.8C7.8 11 6.5 12.6 6.5 15a5.5 5.5 0 0 0 11 0c0-2.2-1-4-2.3-5.4.1 1.6-.4 2.8-1.5 3.4.3-3.8-.6-7.6-1.7-10.5z"/></svg>';
+
+// Situação do dia no desafio → classe da faixa dos hábitos (depois da quebra, antes e depois do desafio: apagada, como antes)
+const FAIXA_DESAFIO = {
+  feito: 'feito',
+  falhou: 'falhou',
+  folga: 'folga',
+  pendente: 'pendente',
+  futuro: 'futuro',
+};
+
+const escHub = (s) =>
+  String(s ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
+  );
+
+// O valor da linha: { texto, acima (vermelho), bom (verde) }
+function valorDoDesafio(e) {
+  const semana = e.semana ? `${e.semana.marcas}/${e.semana.alvo} semana` : '',
+    dia = `dia ${Math.min(e.diaN, e.total)}/${e.total}`;
+
+  if (e.estado === 'quebrado') return { texto: 'Quebrou', acima: true };
+
+  if (e.estado === 'concluido') return { texto: dia, bom: true };
+
+  if (e.estado === 'habito') return { texto: semana };
+
+  return { texto: e.fase === 'manutencao' ? `${dia} · ${semana}` : dia };
+}
+
+function desenharDesafios(dia, hoje, semana) {
+  const sec = $('h-desafios'),
+    d = dados.desafios ? limparDadosDesafios(dados.desafios) : null,
+    lista = d ? desafiosDeHoje(d, dia) : [];
+
+  sec.hidden = !lista.length;
+  sec.querySelectorAll('.app').forEach((a) => a.remove());
+
+  if (!lista.length) return;
+
+  const porId = desafioMarcasPorId(d.marcas);
+
+  for (const { id, titulo, estado: e } of lista) {
+    const x = d.desafios.find((y) => y.id === id),
+      agora = estadoDesafio(x, porId[id] || [], hoje),
+      v = valorDoDesafio(e),
+      doDia = e.mapa[dia],
+      acesa = doDia === 'feito' || (doDia === 'folga' && e.ofensiva > 0),
+      a = document.createElement('a');
+
+    a.className = 'app habito' + (doDia === 'feito' ? ' feito' : '');
+    a.href = 'desafios/';
+    a.dataset.desafio = id;
+    a.style.setProperty('--cor', COR_DESAFIOS);
+    a.innerHTML =
+      '<img class="app-icone" src="desafios/icons/desafios-192.png" alt="" width="44" height="44" />' +
+      `<span class="hab-texto"><span class="app-nome">${escHub(titulo)}</span>` +
+      `<span class="hab-valor${v.acima ? ' acima' : ''}${v.bom ? ' bom' : ''}">${escHub(v.texto)}</span></span>` +
+      `<span class="hab-ofensiva${acesa ? ' acesa' : ''}${e.ofensiva ? '' : ' apagada'}" title="Ofensiva" aria-label="Ofensiva: ${e.ofensiva}">${CHAMA_DESAFIO}<b>${e.ofensiva}</b></span>` +
+      '<span class="hab-dias" aria-hidden="true">' +
+      semana
+        .map(
+          (s) =>
+            `<i class="${s > hoje ? 'futuro' : FAIXA_DESAFIO[desafioSituacaoNoDia(agora, s)] || 'antes'}${s === dia ? ' hoje' : ''}"></i>`
+        )
+        .join('') +
+      '</span>';
+    sec.append(a);
+  }
 }
 
 function mudarDia(n) {
@@ -670,6 +755,28 @@ document.querySelectorAll('.app').forEach((a) => {
       location.href = a.href;
     }, 180);
   });
+});
+
+// As linhas dos Desafios vêm dos dados (redesenhadas a cada busca): o mesmo toque, pela seção
+$('h-desafios').addEventListener('pointerdown', (ev) => {
+  const a = ev.target.closest('.app');
+
+  if (!a) return;
+  ultimo = a;
+  destacar(a, 900);
+});
+$('h-desafios').addEventListener('click', (ev) => {
+  const a = ev.target.closest('.app');
+
+  if (!a) return;
+  ultimo = a;
+  destacar(a, 900);
+
+  if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+  ev.preventDefault();
+  setTimeout(() => {
+    location.href = a.href;
+  }, 180);
 });
 
 const voltou = () => {

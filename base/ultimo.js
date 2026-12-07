@@ -12,6 +12,11 @@ const ULTIMO_APPS = {
   agua: { nome: 'Água', cor: '#4cc9f0', icone: 'agua/icons/agua-192.png' },
   fin: { nome: 'Fin', cor: '#a78bfa', icone: 'fin/icons/fin-192.png' },
   notas: { nome: 'Anotações', cor: '#f2b544', icone: 'notas/icons/notas-192.png' },
+  desafios: {
+    nome: 'Desafios',
+    cor: '#f783ac',
+    icone: 'desafios/icons/desafios-192.png',
+  },
 };
 
 // A pasta do app no endereço (`/hub/al/`, `/al/index.html`); null fora de um app (a página inicial)

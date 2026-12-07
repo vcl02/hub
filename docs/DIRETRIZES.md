@@ -1,6 +1,6 @@
 # Diretrizes gerais do hub
 
-Valem para a página inicial (raiz) e para todos os apps (`fin/`, `tr/`, `al/`, `corpo/`, `agua/`, `notas/`).
+Valem para a página inicial (raiz) e para todos os apps (`fin/`, `tr/`, `al/`, `corpo/`, `agua/`, `notas/`, `desafios/`).
 Aqui fica só o que se repete.
 O que é de um projeto fica na seção **Infraestrutura** do `AGENTS.md` dele (Migrations, Testes, Pacotes, Backups, Domínio), com a resolução própria.
 Projeto que foge de uma diretriz escreve a exceção no próprio `AGENTS.md` e o motivo no próprio `docs/DECISOES.md`.
@@ -8,15 +8,16 @@ Pedido explícito do mantenedor vence tudo.
 
 ## Projetos
 
-| Projeto              | Pasta    | Endereço      | Tabelas próprias                                                           | Migrations            | Edge Function    |
-| -------------------- | -------- | ------------- | -------------------------------------------------------------------------- | --------------------- | ---------------- |
-| Hub (página inicial) | raiz     | `/hub/`       | `hub_historico` (as dos apps, só lê)                                       | `migrations/` 00 a 02 | —                |
-| Fin                  | `fin/`   | `/hub/fin/`   | `fin`, `fin_ciclo`, `fin_meta`, `fin_historico`                            | 00 a 41               | `captura-nubank` |
-| Treino               | `tr/`    | `/hub/tr/`    | `tr_exercicio`, `tr_variacao`, `tr_registro`, `tr_treino`                  | 00 a 07               | —                |
-| Alimentação          | `al/`    | `/hub/al/`    | `al_item`, `al_registro`, `al_dia`, `al_marmita`, `al_uso`                 | 00 a 04               | `al-estimar`     |
-| Corpo                | `corpo/` | `/hub/corpo/` | `corpo_medida`, `corpo_dia`                                                | 00 a 05               | —                |
-| Água                 | `agua/`  | `/hub/agua/`  | `agua_dia`, `push_inscricao`, `push_chave`, `push_agendado`, `push_ultimo` | 00 a 02               | `agua-lembrete`  |
-| Notas                | `notas/` | `/hub/notas/` | `notas_nota`                                                               | 00 a 02               | —                |
+| Projeto              | Pasta       | Endereço         | Tabelas próprias                                                           | Migrations            | Edge Function    |
+| -------------------- | ----------- | ---------------- | -------------------------------------------------------------------------- | --------------------- | ---------------- |
+| Hub (página inicial) | raiz        | `/hub/`          | `hub_historico` (as dos apps, só lê)                                       | `migrations/` 00 a 03 | —                |
+| Fin                  | `fin/`      | `/hub/fin/`      | `fin`, `fin_ciclo`, `fin_meta`, `fin_historico`                            | 00 a 41               | `captura-nubank` |
+| Treino               | `tr/`       | `/hub/tr/`       | `tr_exercicio`, `tr_variacao`, `tr_registro`, `tr_treino`                  | 00 a 07               | —                |
+| Alimentação          | `al/`       | `/hub/al/`       | `al_item`, `al_registro`, `al_dia`, `al_marmita`, `al_uso`                 | 00 a 04               | `al-estimar`     |
+| Corpo                | `corpo/`    | `/hub/corpo/`    | `corpo_medida`, `corpo_dia`                                                | 00 a 05               | —                |
+| Água                 | `agua/`     | `/hub/agua/`     | `agua_dia`, `push_inscricao`, `push_chave`, `push_agendado`, `push_ultimo` | 00 a 02               | `agua-lembrete`  |
+| Notas                | `notas/`    | `/hub/notas/`    | `notas_nota`                                                               | 00 a 02               | —                |
+| Desafios             | `desafios/` | `/hub/desafios/` | `desafios_desafio`, `desafios_dia`                                         | 00                    | —                |
 
 Todos usam o mesmo projeto Supabase e a mesma conta `DONO`.
 
@@ -95,6 +96,7 @@ Todo projeto tem os três (o teste `tests/documentacao.test.mjs` confere):
   | Corpo          | `tests/regras.test.mjs`; pela raiz (`repetidas`, `regras-apps`: sono)                                                                                                                                                                                                                                     | `tests/corpo.test.mjs`                                                                                                                                                                                                                                                                                                 | `tests/estrutura.test.mjs`                                                                       | —                                         |
   | Água           | `tests/funcoes.test.mjs`, `tests/notificacoes.test.mjs`; pela raiz (`repetidas`, `regras-apps`: lembretes, limpeza do db)                                                                                                                                                                                 | `tests/agua.test.mjs`                                                                                                                                                                                                                                                                                                  | `tests/estrutura.test.mjs`                                                                       | `tests/funcao.test.mjs` (`agua-lembrete`) |
   | Notas          | `tests/funcoes.test.mjs` (parágrafos e Markdown da conversa, favoritas, endereço, data, limpeza do db, ordem entre vizinhas e `moverNota`, envio da nota inteira com nuvem falsa, gravação condicional e cópia de conflito); `tests/editor-decoracoes.test.mjs` (formatação ao vivo do PC, sem navegador) | `tests/notas.test.mjs` (conversa no celular, `?nota=`, Esc, arrastar a alça com o dedo, Alt+↓ na alça, favoritar até a Favoritas); `tests/editor.test.mjs` (CodeMirror no PC: Ctrl+D, Ctrl+X, gravar sozinho, troca da nuvem sem desfazer, Ctrl+C da linha, formatação, Alt+S, botão do meio, Ctrl+↑/↓, título da aba) | `tests/estrutura.test.mjs` (ordem de carga, service worker, bootstrap, migrations 00 a 02 e RLS) | —                                         |
+  | Desafios       | `tests/regras.test.mjs` (estado de cada desafio, validação, limpeza do db, `desafiosDeHoje`); `tests/banco.test.mjs` (ações e envio com a nuvem falsa da raiz)                                                                                                                                            | —                                                                                                                                                                                                                                                                                                                      | pela raiz (`hub.test.mjs`: marca do hub, tema, service worker, núcleo, app anterior)             | —                                         |
 
 - **Prioridade dos testes (regra geral, a pedido do mantenedor, 31/10/2026), em todo projeto:**
   1. **Código: a função rodando.** Primeira escolha sempre. A função é tirada do próprio arquivo publicado e roda com dados fixos, sem navegador (`tests/funcoes.mjs` na raiz, `fin/tests/helpers/carregar-funcoes.js` no Fin), e o teste confere o que ela devolve ou grava. Regra, conta, validação, formato antigo, sincronização, o que vai no payload: tudo aqui. Lógica presa num handler de tela? Extraia a parte pura para uma função e teste ela.
@@ -185,7 +187,7 @@ Nenhum app, workflow ou script faz backup automático; mudar isso é decisão no
 ## 6. Domínios e endereços
 
 - Publicação: GitHub Pages do `vcl02/hub`, sem domínio próprio (não há `CNAME`): `https://vcl02.github.io/hub/`, endereço que os testes da Água usam.
-  Cada app numa subpasta (`/hub/fin/`, `/hub/tr/`, `/hub/al/`, `/hub/corpo/`, `/hub/agua/`, `/hub/notas/`).
+  Cada app numa subpasta (`/hub/fin/`, `/hub/tr/`, `/hub/al/`, `/hub/corpo/`, `/hub/agua/`, `/hub/notas/`, `/hub/desafios/`).
 - Caminhos sempre relativos (`./`, `../`).
   Nenhum arquivo de app tem o domínio escrito (só os testes); continue assim.
 - Mesma origem para todos: prefixos de `localStorage` e cache por app (ver `../AGENTS.md`).
@@ -211,7 +213,7 @@ Nenhum app, workflow ou script faz backup automático; mudar isso é decisão no
 
 ## 8. Base comum: o mesmo visual e o mesmo código em todos os módulos
 
-Todos os módulos (página inicial, Fin, Treino, Alimentação, Corpo, Água e Notas) são o mesmo app: as mesmas peças, só a cor de destaque, os dados e as funções mudam.
+Todos os módulos (página inicial, Fin, Treino, Alimentação, Corpo, Água, Notas e Desafios) são o mesmo app: as mesmas peças, só a cor de destaque, os dados e as funções mudam.
 Pedido do mantenedor em 30/10/2026, feito aos poucos, passo a passo, e sempre para o app todo.
 
 - **Visual:** `base/tokens.css` (cores, cores com significado, textos, espaços, raios, tempos) e `base/componentes.css` (cabeçalho do módulo, barra do dia com a pílula "Hoje" na cor do módulo, semana seg a dom, cartão, número grande, lista, chips, botões, campos, avisos).
@@ -241,7 +243,7 @@ Pedido do mantenedor em 30/10/2026, feito aos poucos, passo a passo, e sempre pa
 
 ## 7. Pendências
 
-Nenhuma migration a aplicar.
+A aplicar no DataGrip, nesta ordem: `desafios/migrations/00-desafios.sql` e `migrations/03-historico-desafios.sql` (raiz). Até lá, o app Desafios guarda no aparelho e a página inicial segue sem a seção Desafios.
 
 Aplicadas em 24/11/2026 pelo mantenedor, no DataGrip, nesta ordem: `notas/migrations/00-notas-nota.sql`, `notas/migrations/01-notas-titulo.sql`, `migrations/02-historico-notas.sql` (raiz) e `notas/migrations/02-notas-ordem.sql`.
 

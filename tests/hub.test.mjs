@@ -137,7 +137,7 @@ const marcaDoHub = (conteudo) => {
 };
 
 test('cada app volta para o hub (../) pelo botão com a mesma marca em traço', () => {
-  for (const app of ['fin', 'tr', 'al', 'corpo', 'agua', 'notas']) {
+  for (const app of ['fin', 'tr', 'al', 'corpo', 'agua', 'notas', 'desafios']) {
     const marca = marcaDoHub(ler(`${app}/index.html`));
 
     assert.equal(marca.botao.tag, 'a', app);
@@ -155,7 +155,7 @@ test('tema escuro único: hub, fin e os módulos na base com o mesmo fundo', () 
     etiquetas(conteudo).find((e) => e.tag === 'meta' && e.attrs.name === nome)?.attrs
       .content;
 
-  for (const app of ['fin', 'tr', 'al', 'corpo', 'agua', 'notas'])
+  for (const app of ['fin', 'tr', 'al', 'corpo', 'agua', 'notas', 'desafios'])
     assert.ok(
       etiquetas(ler(`${app}/index.html`)).some(
         (e) =>
@@ -187,6 +187,7 @@ test('tema escuro único: hub, fin e os módulos na base com o mesmo fundo', () 
     'corpo/index.html',
     'agua/index.html',
     'notas/index.html',
+    'desafios/index.html',
   ])
     assert.equal(tema(ler(arquivo), 'theme-color').toLowerCase(), '#1b1e21', arquivo);
   assert.equal(tema(html, 'color-scheme'), 'dark');
@@ -210,6 +211,7 @@ test('service workers dividem a origem sem apagar o cache um do outro: cada app 
     'corpo-estatico',
     'agua-estatico',
     'notas-estatico',
+    'desafios-estatico',
     'fin-estatico',
   ];
 
@@ -219,6 +221,7 @@ test('service workers dividem a origem sem apagar o cache um do outro: cada app 
     ['corpo/sw.js', 'corpo-'],
     ['agua/sw.js', 'agua-'],
     ['notas/sw.js', 'notas-'],
+    ['desafios/sw.js', 'desafios-'],
   ]) {
     const sw = rodarSw(path.join(RAIZ, arquivo), {
       existentes: [...todos, prefixo + 'velho', prefixo + 'outro'],
@@ -322,13 +325,15 @@ test('login do hub antes dos apps: mesma conta e mesmo supabase-js do tr', () =>
     ),
     'supabase.js igual ao do tr'
   );
-  // supabase-js, o núcleo comum, os módulos compartilhados (dados sobre mim e gasto do dia), os hábitos e só então hub.js
+  // supabase-js, o núcleo comum, os módulos compartilhados (dados sobre mim, gasto do dia e as regras dos Desafios), os
+  // hábitos e só então hub.js
   assert.deepEqual(scriptsDe(html), [
     'supabase.js',
     'base/nucleo.js',
     'corpo/perfil.js',
     'agua/bebidas.js',
     'al/gasto.js',
+    'desafios/js/regras.js',
     'habitos.js',
     'hub.js',
   ]);
@@ -437,6 +442,7 @@ test('?volta só leva para a pasta de um app da página (hábito ou atalho do hu
     'corpo/',
     'agua/?dia=2026-10-18#y',
     'notas/?nota=abc123', // atalho da doca (o app Notas), não hábito
+    'desafios/', // a seção Desafios (data-pasta), sem linha fixa no index.html
   ])
     assert.equal(volta('?volta=' + encodeURIComponent(ok)), ok, ok);
 
@@ -786,6 +792,8 @@ test('histórico no banco: toda tabela dos apps (menos o Fin, que tem o dele) co
     'al_registro',
     'corpo_dia',
     'corpo_medida',
+    'desafios_desafio',
+    'desafios_dia',
     'notas_nota',
     'tr_exercicio',
     'tr_registro',
@@ -810,6 +818,7 @@ test('núcleo comum (base/nucleo.js): com cabeçalho, carregado uma vez pela pá
     ['corpo/index.html', 'corpo/sw.js', '../base/nucleo.js'],
     ['agua/index.html', 'agua/sw.js', '../base/nucleo.js'],
     ['notas/index.html', 'notas/sw.js', '../base/nucleo.js'],
+    ['desafios/index.html', 'desafios/sw.js', '../base/nucleo.js'],
   ]) {
     assert.equal(scriptsDe(ler(pagina)).filter((s) => s === src).length, 1, pagina);
 
@@ -832,6 +841,7 @@ test('app anterior (base/ultimo.js): todo app o carrega uma vez e guarda no serv
     ['corpo/index.html', 'corpo/sw.js'],
     ['agua/index.html', 'agua/sw.js'],
     ['notas/index.html', 'notas/sw.js'],
+    ['desafios/index.html', 'desafios/sw.js'],
     ['fin/index.html', 'fin/service-worker.js'],
   ]) {
     assert.equal(
@@ -934,7 +944,7 @@ test('módulos na base comum só usam as cores da base: todo var(--x) do CSS, do
   const modulos = {
     '': ['hub.css'],
     ...Object.fromEntries(
-      ['agua', 'corpo', 'al', 'tr', 'fin', 'notas'].map((a) => [a, cssDe(a)])
+      ['agua', 'corpo', 'al', 'tr', 'fin', 'notas', 'desafios'].map((a) => [a, cssDe(a)])
     ),
   };
 
@@ -974,7 +984,16 @@ test('módulos na base comum só usam as cores da base: todo var(--x) do CSS, do
 });
 
 test('cada app abre com os próprios arquivos: todo src e href relativo do index.html aponta para um arquivo que existe no disco (subpastas, ../)', () => {
-  for (const pasta of ['', 'fin/', 'tr/', 'al/', 'corpo/', 'agua/', 'notas/']) {
+  for (const pasta of [
+    '',
+    'fin/',
+    'tr/',
+    'al/',
+    'corpo/',
+    'agua/',
+    'notas/',
+    'desafios/',
+  ]) {
     const base = path.join(RAIZ, pasta);
 
     const refs = etiquetas(ler(pasta + 'index.html'))

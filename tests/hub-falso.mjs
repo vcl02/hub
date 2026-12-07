@@ -83,6 +83,19 @@ export function iniciarHub({
   // links a mais na lista (por exemplo, um atalho externo com pasta própria), na mesma forma dos de index.html
   for (const attrs of linksExtras) anchors.push(elemento(attrs));
 
+  // As seções sem link fixo que também são pasta aceita no ?volta (a dos Desafios: as linhas vêm dos dados)
+  const comPasta = etiquetas(arquivoHtml)
+    .filter(
+      (e) => e.attrs['data-pasta'] && !(e.attrs.class || '').split(/\s+/).includes('app')
+    )
+    .map((e) => {
+      const s = elemento(e.attrs);
+
+      s.dataset.pasta = e.attrs['data-pasta'];
+
+      return s;
+    });
+
   const porId = {};
 
   const abertos = [], // open(url, alvo, recursos) chamados pela página (a data do dia abre a Agenda)
@@ -101,6 +114,10 @@ export function iniciarHub({
     const mapa = {
       '.app': anchors,
       '.app:not(.externo)': anchors.filter((a) => !tem(a, 'externo')),
+      '.app:not(.externo), [data-pasta]': [
+        ...anchors.filter((a) => !tem(a, 'externo')),
+        ...comPasta,
+      ],
       '.app.tocado': anchors.filter((a) => tem(a, 'tocado')),
       '[data-habito]': anchors.filter((a) => a.dataset.habito),
     };

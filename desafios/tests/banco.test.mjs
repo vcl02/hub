@@ -67,7 +67,10 @@ test('criar temporada e desafio, marcar o dia e enviar: tudo na nuvem, com a con
   assert.equal(d.ok, true);
   assert.equal(d.desafio.dias, 30);
   assert.equal(d.desafio.tipo, 'fazer');
-  assert.equal(B.criarDesafio({ titulo: 'X', temporadaId: 'naoexiste' }).campo, 'temporadaId');
+  assert.equal(
+    B.criarDesafio({ titulo: 'X', temporadaId: 'naoexiste' }).campo,
+    'temporadaId'
+  );
   assert.equal(B.criarDesafio({ titulo: '' }).ok, false);
 
   assert.deepEqual(json(B.marcarDia(d.desafio.id)), { ok: true, ja: false });
@@ -119,10 +122,7 @@ test('dois aparelhos no mesmo desafio: as marcas dos dois ficam e cada coluna mu
   // reaberto, B tem as marcas de A: a sequência é a dos dois
   const B2 = await aberto(nuvem);
 
-  assert.deepEqual(
-    json(B2.E.db.marcas.map((m) => m.data)),
-    [ANTEONTEM, ONTEM, HOJE]
-  );
+  assert.deepEqual(json(B2.E.db.marcas.map((m) => m.data)), [ANTEONTEM, ONTEM, HOJE]);
 
   // os dois marcaram o mesmo dia: uma linha só
   const C = await aberto(nuvem);
@@ -149,7 +149,11 @@ test('apagar não apaga o que outro aparelho mudou depois: o desafio fica e volt
   await B.enviar();
 
   assert.equal(B.E.erroSync, '');
-  assert.equal(nuvem.tabelas.desafios_desafio.length, 1, 'o desafio mudado no outro aparelho fica');
+  assert.equal(
+    nuvem.tabelas.desafios_desafio.length,
+    1,
+    'o desafio mudado no outro aparelho fica'
+  );
   assert.equal(nuvem.tabelas.desafios_desafio[0].titulo, 'Renomeado no celular');
   assert.equal(B.E.db.desafios[0]?.titulo, 'Renomeado no celular', 'e volta para cá');
   assert.equal(B.temPendente(), false);
@@ -206,7 +210,9 @@ test('formato antigo no aparelho (instantes do servidor, campos a mais, título 
         cor: 'vermelho', // campo de uma versão que não existe mais
       },
     ],
-    marcas: [{ desafioId: 'd1', data: ANTEONTEM, marcadaEm: '2026-12-05T20:00:00+00:00' }],
+    marcas: [
+      { desafioId: 'd1', data: ANTEONTEM, marcadaEm: '2026-12-05T20:00:00+00:00' },
+    ],
   };
 
   const baseAntiga = {
@@ -238,6 +244,7 @@ test('abrir com pendente que não subiu: o daqui fica (com a base de antes), o r
   A.marcarDia('d1', ANTEONTEM);
   await A.enviar();
   assert.ok(A.temPendente());
+
   const copia = A.guardado.get('desafios.db.u1'),
     base = A.guardado.get('desafios.base.u1');
 

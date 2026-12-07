@@ -154,7 +154,10 @@ test('marcas que não valem: dia futuro, antes do início, depois do fim, de out
 test('recomeçar (início = hoje): as marcas antigas ficam e não contam; o desafio volta a andamento', () => {
   const marcas = ['2026-12-01', '2026-12-02', '2026-12-04'];
 
-  assert.equal(R.estadoDesafio(desafio({ inicio: '2026-12-01' }), marcas, HOJE).estado, 'quebrado');
+  assert.equal(
+    R.estadoDesafio(desafio({ inicio: '2026-12-01' }), marcas, HOJE).estado,
+    'quebrado'
+  );
   const e = R.estadoDesafio(desafio({ inicio: HOJE }), marcas, HOJE);
 
   assert.equal(e.estado, 'andamento');
@@ -277,10 +280,16 @@ test('validação: título (vazio, espaços, até 80 caracteres, emoji conta 1),
     assert.equal(R.validarDesafio({ titulo: 'x', dias }, HOJE).valor.dias, n);
 
   assert.equal(erro({ titulo: 'x', tipo: 'talvez' }), 'tipo');
-  assert.equal(R.validarDesafio({ titulo: 'x', tipo: 'evitar' }, HOJE).valor.tipo, 'evitar');
+  assert.equal(
+    R.validarDesafio({ titulo: 'x', tipo: 'evitar' }, HOJE).valor.tipo,
+    'evitar'
+  );
   assert.equal(erro({ titulo: 'x', inicio: '2026-02-30' }), 'inicio');
   assert.equal(erro({ titulo: 'x', temporadaId: 'tem espaço' }), 'temporadaId');
-  assert.equal(R.validarDesafio({ titulo: 'x', temporadaId: '' }, HOJE).valor.temporadaId, null);
+  assert.equal(
+    R.validarDesafio({ titulo: 'x', temporadaId: '' }, HOJE).valor.temporadaId,
+    null
+  );
   assert.equal(R.validarTemporada({ titulo: 'x', dias: 400 }, HOJE).campo, 'dias');
 });
 
@@ -313,7 +322,12 @@ test('limpeza: o formato da nuvem e o do aparelho dão o mesmo db; repetidos e i
       },
     ],
     desafios_dia: [
-      { user_id: 'u1', desafio_id: 'd1', data: '2026-12-05', marcada_em: '2026-12-05T20:00:00+00:00' },
+      {
+        user_id: 'u1',
+        desafio_id: 'd1',
+        data: '2026-12-05',
+        marcada_em: '2026-12-05T20:00:00+00:00',
+      },
     ],
   });
 
@@ -364,7 +378,16 @@ test('limpeza: o formato da nuvem e o do aparelho dão o mesmo db; repetidos e i
 
   // valores fora do que a tabela aceita viram o que ela aceitaria
   const d = R.limparDadosDesafios({
-    desafios: [{ id: 'x', titulo: '', tipo: 'talvez', dias: 0, inicio: 'ontem', criadaEm: '2026-12-01T12:00:00Z' }],
+    desafios: [
+      {
+        id: 'x',
+        titulo: '',
+        tipo: 'talvez',
+        dias: 0,
+        inicio: 'ontem',
+        criadaEm: '2026-12-01T12:00:00Z',
+      },
+    ],
   }).desafios[0];
 
   assert.equal(d.titulo, 'Sem título');
@@ -372,7 +395,11 @@ test('limpeza: o formato da nuvem e o do aparelho dão o mesmo db; repetidos e i
   assert.equal(d.dias, 30);
   assert.equal(d.inicio, '2026-12-01');
   assert.equal(d.temporadaId, null);
-  assert.deepEqual(json(R.limparDadosDesafios(null)), { temporadas: [], desafios: [], marcas: [] });
+  assert.deepEqual(json(R.limparDadosDesafios(null)), {
+    temporadas: [],
+    desafios: [],
+    marcas: [],
+  });
 });
 
 test('desafios de hoje (página inicial): só os em andamento que já começaram, os que faltam marcar primeiro', () => {
@@ -408,7 +435,18 @@ test('leitura para a página inicial: as três tabelas inteiras (passando de 100
     tabelas: {
       desafios_temporada: [],
       desafios_desafio: [
-        { user_id: 'u1', id: 'd1', titulo: 'Ler', tipo: 'fazer', dias: 30, inicio: HOJE, temporada_id: null, arquivado: false, criada_em: '2026-12-07T10:00:00+00:00', editada_em: '2026-12-07T10:00:00+00:00' },
+        {
+          user_id: 'u1',
+          id: 'd1',
+          titulo: 'Ler',
+          tipo: 'fazer',
+          dias: 30,
+          inicio: HOJE,
+          temporada_id: null,
+          arquivado: false,
+          criada_em: '2026-12-07T10:00:00+00:00',
+          editada_em: '2026-12-07T10:00:00+00:00',
+        },
       ],
       desafios_dia: marcas,
     },
@@ -418,7 +456,10 @@ test('leitura para a página inicial: as três tabelas inteiras (passando de 100
 
   assert.equal(d.desafios.length, 1);
   assert.equal(d.marcas.length, 1205);
-  assert.ok(nuvem.pedidos.every(([tipo]) => tipo === 'select'), 'só lê');
+  assert.ok(
+    nuvem.pedidos.every(([tipo]) => tipo === 'select'),
+    'só lê'
+  );
 
   nuvem.offline = true;
   await assert.rejects(R.lerDesafiosParaHub(supabaseFalso(nuvem)));
@@ -428,10 +469,13 @@ test('regras.js pode entrar na página inicial: nenhum nome de topo colide com o
   const topo = (arquivo) => {
     const nomes = new Set();
 
-    for (const n of parse(readFileSync(A(arquivo), 'utf8'), { ecmaVersion: 'latest' }).body)
-      if (n.type === 'FunctionDeclaration' || n.type === 'ClassDeclaration') nomes.add(n.id.name);
+    for (const n of parse(readFileSync(A(arquivo), 'utf8'), { ecmaVersion: 'latest' })
+      .body)
+      if (n.type === 'FunctionDeclaration' || n.type === 'ClassDeclaration')
+        nomes.add(n.id.name);
       else if (n.type === 'VariableDeclaration')
-        for (const d of n.declarations) if (d.id.type === 'Identifier') nomes.add(d.id.name);
+        for (const d of n.declarations)
+          if (d.id.type === 'Identifier') nomes.add(d.id.name);
 
     return nomes;
   };
@@ -448,8 +492,15 @@ test('regras.js pode entrar na página inicial: nenhum nome de topo colide com o
 
   for (const arquivo of daPagina)
     for (const nome of topo(arquivo))
-      assert.ok(!nossos.has(nome), `${nome} existe em ${arquivo} e em desafios/js/regras.js`);
+      assert.ok(
+        !nossos.has(nome),
+        `${nome} existe em ${arquivo} e em desafios/js/regras.js`
+      );
 
   for (const nome of nossos)
-    assert.match(nome, /^(desafio|Desafio|DESAFIO|TEMPORADA|temporada|estado|validar|limpar|ler)/, nome);
+    assert.match(
+      nome,
+      /^(desafio|Desafio|DESAFIO|TEMPORADA|temporada|estado|validar|limpar|ler)/,
+      nome
+    );
 });
