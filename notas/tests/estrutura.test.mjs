@@ -22,6 +22,7 @@ test('ordem de carga: supabase, núcleo, CodeMirror, config, util, banco e depoi
   assert.deepEqual(scripts, [
     '../supabase.js',
     '../base/nucleo.js',
+    '../base/ultimo.js',
     'vendor/codemirror.js',
     'js/config.js',
     'js/util.js',

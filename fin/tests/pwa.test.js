@@ -269,8 +269,13 @@ test('o cache offline cobre a página e cada arquivo que ela carrega, e nada de 
     ...manifest.icons.map((icone) => icone.src),
     ...favicons,
     ...noHtml,
+    // da base comum: as folhas de estilo e os scripts (o botão do app anterior, ../base/ultimo.js)
     ...etiquetas(html)
-      .map((t) => (t.tag === 'link' && t.attrs.rel === 'stylesheet' ? t.attrs.href : ''))
+      .map((t) =>
+        t.tag === 'link' && t.attrs.rel === 'stylesheet'
+          ? t.attrs.href
+          : t.attrs.src || ''
+      )
       .filter((url) => url.startsWith('../base/')),
   ]);
 

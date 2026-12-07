@@ -1,5 +1,5 @@
 /* Base do hub — componentes: as mesmas peças em todos os módulos (cabeçalho, barra do dia com o "hoje", semana, cartão,
-   lista, chips, botões, campos, modal, avisos). Depende de tokens.css. O módulo só acrescenta o que é dele, sem redefinir isto.
+   lista, chips, botões, campos, modal, ofensiva e faixa da semana, avisos). Depende de tokens.css. O módulo só acrescenta o que é dele, sem redefinir isto.
    A transição entre páginas (View Transitions) entra no passo 3, ligada em todos os módulos de uma vez: com só uma das duas
    páginas aceitando, o navegador cancela a transição com erro na página (visto em 30/10/2026). */
 
@@ -610,6 +610,65 @@ select.campo.compacto {
 .modal .cartao:not(.destaque),
 .modal .lista:not(.suspensa) li {
   background: var(--bg);
+}
+
+/* ---------- Ofensiva e faixa da semana: a chama com o número e as 7 barrinhas, de segunda a domingo (hábitos da página
+   inicial e Desafios). As cores com significado, iguais em todos: verde feito, vermelho falhou, azul protegido; contorno =
+   hoje pendente, fina = folga, só o contorno apagado = ainda não chegou, cinza = antes de começar. ---------- */
+.chama {
+  flex: none;
+  color: var(--line);
+  transition:
+    color 0.3s ease,
+    filter 0.3s ease;
+}
+.acesa .chama {
+  color: var(--fogo);
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--fogo) 60%, transparent));
+}
+/* Ofensiva: número com a chama; acesa quando o de hoje já foi feito */
+.hab-ofensiva {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.hab-ofensiva.apagada {
+  color: var(--muted);
+}
+.hab-dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.hab-dias i {
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+}
+.hab-dias .feito {
+  background: var(--ok);
+}
+.hab-dias .falhou {
+  background: var(--erro);
+}
+.hab-dias .protegido {
+  background: var(--protegido);
+}
+.hab-dias .folga {
+  background: var(--line);
+  transform: scaleY(0.5);
+}
+.hab-dias .futuro {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.hab-dias .pendente {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--muted);
 }
 
 /* ---------- Avisos ---------- */

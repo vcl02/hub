@@ -1,0 +1,159 @@
+/* Desafios: o que é só deste módulo por cima da base comum (base/tokens.css e base/componentes.css, carregadas antes): a cor,
+   o cartão de cada desafio (título com o dia e a fase, a ofensiva, a semana e o botão do dia) e o formulário. A ofensiva com
+   a chama e a faixa da semana são peças da base (.hab-ofensiva, .hab-dias), as mesmas dos hábitos da página inicial. */
+:root {
+  --cor: #f783ac;
+}
+
+/* ---------- Lista ---------- */
+.desafios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vazio {
+  text-align: center;
+}
+
+#d-ver-arquivados {
+  align-self: flex-start;
+  margin-top: var(--e-2);
+}
+
+/* Cartão: título e fase à esquerda, ofensiva à direita; embaixo, a semana e o botão do dia na largura toda */
+.desafio {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--e-3);
+}
+
+.desafio .hab-dias,
+.desafio .d-largo,
+.desafio .d-desfecho {
+  grid-column: 1 / -1;
+}
+
+.desafio.encerrado {
+  opacity: 0.6;
+}
+
+/* O título abre o editar: o botão sem cara de botão */
+.d-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.d-nome b {
+  overflow: hidden;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.d-nome small {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+/* Marcas da semana contra o limite: mínimo batido (fazer) em verde, máximo alcançado (parar) em laranja */
+.d-conta.bom {
+  color: var(--ok);
+}
+
+.d-conta.limite {
+  color: var(--aviso);
+}
+
+/* Os dias da semana que se pode tocar: a barrinha é fina, o toque pega uma faixa mais alta em volta dela */
+.desafio .hab-dias [data-dia] {
+  position: relative;
+  cursor: pointer;
+}
+
+.desafio .hab-dias [data-dia]::after {
+  content: '';
+  position: absolute;
+  inset: -14px -2px;
+}
+
+/* O botão do dia: Fiz (fazer) ou Cedi (parar); marcado, na cor do que aconteceu (verde fiz, vermelho cedi) */
+.d-marca {
+  font-family: var(--display);
+  font-size: var(--t-lg);
+}
+
+.d-marca.marcado {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: var(--on-cor);
+}
+
+.d-marca.parar.marcado {
+  border-color: var(--erro);
+  background: var(--erro);
+}
+
+.d-desfecho {
+  display: flex;
+  gap: var(--e-2);
+}
+
+.d-desfecho .btn {
+  flex: 1;
+}
+
+/* ---------- Formulário (modal da base) ---------- */
+#f-desafio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-3);
+}
+
+.f-campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e-2) var(--e-3);
+}
+
+.f-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e-1);
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+.f-campos .campo {
+  color: var(--fg);
+  font-size: var(--t-md);
+}
+
+.dica {
+  font-size: var(--t-xs);
+}
+
+.f-acoes {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+}
+
+.f-acoes .primario {
+  flex: 1;
+}
+
+.f-acoes .bt-ic {
+  width: 48px;
+  height: 48px;
+}

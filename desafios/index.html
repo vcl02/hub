@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1B1E21" />
+    <meta name="color-scheme" content="dark" />
+    <title>Desafios</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/desafios-192.png" />
+    <link rel="apple-touch-icon" href="icons/desafios-192.png" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="../base/tokens.css" />
+    <link rel="stylesheet" href="../base/componentes.css" />
+    <link rel="stylesheet" href="css/desafios.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- Login próprio: só aparece com o app servido fora do hub (testes). Dentro do hub, sem sessão vai para o login de lá. -->
+      <section id="v-login" class="view" hidden>
+        <form id="l-form" class="login" novalidate>
+          <fieldset id="l-campos">
+            <input
+              id="l-usuario"
+              type="text"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Usuário"
+              aria-label="Usuário"
+            />
+            <input
+              id="l-senha"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Senha"
+              aria-label="Senha"
+            />
+            <button type="submit" class="btn primario">Entrar</button>
+          </fieldset>
+          <p id="l-erro" class="erro" role="alert"></p>
+        </form>
+      </section>
+
+      <!-- Lista dos desafios (ordem de criação): cada um com o dia, a fase, a ofensiva, a semana e o botão do dia; + cria.
+       Os arquivados ficam embaixo, fechados. Tudo por js/telas.js. -->
+      <section id="v-lista" class="view" hidden>
+        <header class="topo">
+          <!-- Hub: volta à página inicial (../), que abre os outros apps -->
+          <a class="bt-ic" href="../" id="i-hub" title="Hub" aria-label="Hub">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M9.9 9.9 6.6 6.6M14.1 9.9l3.3-3.3M9.9 14.1l-3.3 3.3M14.1 14.1l3.3 3.3"
+              />
+              <circle cx="5" cy="5" r="2" fill="currentColor" />
+              <circle cx="19" cy="5" r="2" fill="currentColor" />
+              <circle cx="5" cy="19" r="2" fill="currentColor" />
+              <circle cx="19" cy="19" r="2" fill="currentColor" />
+            </svg>
+          </a>
+          <h1>Desafios</h1>
+          <button
+            type="button"
+            class="mais"
+            id="d-novo"
+            title="Novo desafio"
+            aria-label="Novo desafio"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </header>
+        <p id="sync" class="sync" hidden></p>
+        <ul class="desafios" id="d-lista" aria-label="Desafios"></ul>
+        <p class="muted vazio" id="d-vazio" hidden>
+          Nenhum desafio. Toque em + para criar.
+        </p>
+        <button
+          type="button"
+          class="chip"
+          id="d-ver-arquivados"
+          aria-expanded="false"
+          aria-controls="d-arquivados"
+          hidden
+        ></button>
+        <ul class="desafios" id="d-arquivados" aria-label="Arquivados" hidden></ul>
+      </section>
+    </div>
+
+    <!-- Novo e editar: os padrões preenchidos (30 + 30 dias, 3 por semana, início hoje) e editáveis. Editando, também
+     arquivar, apagar (toque duplo) e, no hábito fixo, encerrar. -->
+    <dialog id="m-desafio" class="modal" aria-labelledby="f-cabecalho">
+      <form id="f-desafio" novalidate>
+        <div class="modal-topo">
+          <h2 id="f-cabecalho">Novo desafio</h2>
+          <button
+            type="button"
+            class="bt-ic"
+            id="f-fechar"
+            title="Fechar (Esc)"
+            aria-label="Fechar"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <input
+          id="f-titulo"
+          class="campo"
+          type="text"
+          maxlength="80"
+          autocomplete="off"
+          placeholder="Título"
+          aria-label="Título"
+        />
+        <ul class="chips" id="f-tipo" role="radiogroup" aria-label="Tipo">
+          <li>
+            <button type="button" class="chip" data-tipo="fazer" aria-pressed="true">
+              Fazer
+            </button>
+          </li>
+          <li>
+            <button type="button" class="chip" data-tipo="parar" aria-pressed="false">
+              Parar
+            </button>
+          </li>
+        </ul>
+        <div class="f-campos">
+          <label
+            >Dias estritos<input
+              id="f-dias"
+              class="campo"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="365"
+          /></label>
+          <label
+            >Manutenção<input
+              id="f-manutencao"
+              class="campo"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="365"
+          /></label>
+          <label
+            ><span id="f-limite-rotulo">Mínimo por semana</span
+            ><input
+              id="f-limite"
+              class="campo"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              max="7"
+          /></label>
+          <label>Início<input id="f-inicio" class="campo" type="date" /></label>
+        </div>
+        <p class="muted dica">
+          Padrão: 30 dias (Lally et al. 2009: mediana de 66 dias para formar hábito)
+        </p>
+        <p id="f-erro" class="erro" role="alert"></p>
+        <div class="f-acoes">
+          <button type="button" class="btn" id="f-arquivar" hidden>Arquivar</button>
+          <button type="button" class="btn" id="f-encerrar" hidden>Encerrar</button>
+          <button
+            type="button"
+            class="bt-ic perigo"
+            id="f-apagar"
+            title="Apagar (toque duplo)"
+            aria-label="Apagar"
+            hidden
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+            </svg>
+          </button>
+          <button type="submit" class="btn primario" id="f-salvar">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script src="../supabase.js"></script>
+    <script src="../base/nucleo.js"></script>
+    <script src="../base/ultimo.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/util.js"></script>
+    <script src="js/regras.js"></script>
+    <script src="js/banco.js"></script>
+    <script src="js/telas.js"></script>
+    <script src="js/bootstrap.js"></script>
+  </body>
+</html>

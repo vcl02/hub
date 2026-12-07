@@ -92,9 +92,10 @@ test('ordem de carga: supabase do hub e perfil antes dos módulos; o service wor
     'js/telas.js',
     'js/bootstrap.js',
   ]);
-  assert.deepEqual(scripts.slice(0, 4), [
+  assert.deepEqual(scripts.slice(0, 5), [
     '../supabase.js',
     '../base/nucleo.js',
+    '../base/ultimo.js',
     'perfil.js',
     'js/config.js',
   ]);

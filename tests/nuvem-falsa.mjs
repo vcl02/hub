@@ -11,7 +11,7 @@ const FALHA = { message: 'Failed to fetch' },
   MAX_LINHAS = 1000;
 
 // nuvem: { tabelas: { nome: [linhas com user_id] }, offline, semResposta, semRespostaApagar, recusar, semColuna,
-// pedidos: [[tipo, tabela, corpo, filtros]] }
+// atrasarLeitura, pedidos: [[tipo, tabela, corpo, filtros]] }
 export function supabaseFalso(nuvem) {
   nuvem.pedidos ??= [];
 
@@ -107,7 +107,18 @@ export function supabaseFalso(nuvem) {
         order: () => q,
         range: (de, ate) => ((faixa = [de, ate]), q),
         select: () => q,
-        then: (ok, erro) => Promise.resolve().then(rodar).then(ok, erro),
+        // atrasarLeitura(tabela): a leitura já foi tirada e só chega depois dessa espera (leitura lenta: o que mudar nesse
+        // meio-tempo não está nela)
+        then: (ok, erro) =>
+          Promise.resolve()
+            .then(rodar)
+            .then(async (r) => {
+              if (tipo === 'select' && nuvem.atrasarLeitura)
+                await nuvem.atrasarLeitura(tabela);
+
+              return r;
+            })
+            .then(ok, erro),
       };
 
       return q;

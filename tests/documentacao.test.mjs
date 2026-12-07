@@ -10,7 +10,7 @@ const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ler = (arquivo) => readFileSync(path.join(RAIZ, arquivo), 'utf8');
 // Tabelas Markdown alinhadas pelo Prettier: espaços repetidos viram um só.
 const compacto = (texto) => texto.replace(/ +/g, ' ');
-const PROJETOS = ['.', 'fin', 'tr', 'al', 'corpo', 'agua', 'notas'];
+const PROJETOS = ['.', 'fin', 'tr', 'al', 'corpo', 'agua', 'notas', 'desafios'];
 const ITENS = ['Migrations', 'Testes', 'Pacotes', 'Backups', 'Domínio'];
 const em = (projeto, arquivo) => path.posix.join(projeto, arquivo);
 

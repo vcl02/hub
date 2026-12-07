@@ -102,9 +102,10 @@ test('index.html carrega todos os css/ e js/ na ordem certa e o que não pertenc
   assert.equal(jsDoHtml[0], 'js/config.js');
   assert.equal(jsDoHtml.at(-1), 'js/bootstrap.js');
   // supabase.js, o núcleo comum (../base/nucleo.js) e o módulo do app Corpo (../corpo/perfil.js) antes dos módulos do Treino
-  assert.deepEqual(scripts.slice(0, 3), [
+  assert.deepEqual(scripts.slice(0, 4), [
     'supabase.js',
     '../base/nucleo.js',
+    '../base/ultimo.js',
     '../corpo/perfil.js',
   ]);
 

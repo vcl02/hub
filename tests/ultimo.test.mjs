@@ -26,6 +26,7 @@ test('ultimo: o mapa cobre os apps do hub, cada um com cor e ícone', () => {
     'agua',
     'al',
     'corpo',
+    'desafios',
     'fin',
     'notas',
     'tr',
