@@ -310,17 +310,13 @@ function estadoDesafio(desafio, marcas, hoje) {
   for (let b = desafioDiaMais(fimEstrita, 1); b <= fim; b = desafioDiaMais(b, 7))
     blocos.push([b, [desafioDiaMais(b, 6), fim].sort()[0]]);
 
-  if (habito) {
-    const depoisDoFim = desafioDiaMais(fim, 1),
-      escolha = desafioDataOk(desafio.desfechoEm) ? desafio.desfechoEm : depoisDoFim;
+  const depoisDoFim = desafioDiaMais(fim, 1),
+    escolha = desafioDataOk(desafio.desfechoEm) ? desafio.desfechoEm : depoisDoFim,
+    habitoDesde = escolha > depoisDoFim ? escolha : depoisDoFim; // o 1º dia do hábito fixo
 
-    for (
-      let b = escolha > depoisDoFim ? escolha : depoisDoFim;
-      b <= hoje;
-      b = desafioDiaMais(b, 7)
-    )
+  if (habito)
+    for (let b = habitoDesde; b <= hoje; b = desafioDiaMais(b, 7))
       blocos.push([b, desafioDiaMais(b, 6)]);
-  }
 
   let quebrouEm = null,
     semana = null;
@@ -391,15 +387,16 @@ function estadoDesafio(desafio, marcas, hoje) {
       ? 'estrita'
       : hoje <= fim
         ? 'manutencao'
-        : habito
+        : habito && hoje >= habitoDesde
           ? 'habito'
           : 'fim';
 
+  // Entre o fim e a escolha do hábito fixo (dia passado visto na página inicial): concluído, como antes da escolha
   const estado = quebrouEm
     ? 'quebrado'
     : encerrado
       ? 'encerrado'
-      : habito && hoje > fim
+      : habito && hoje >= habitoDesde
         ? 'habito'
         : hoje > fim
           ? 'concluido'
@@ -449,14 +446,14 @@ function desafiosDeHoje(d, hoje) {
   const porId = desafioMarcasPorId(d?.marcas);
 
   return (d?.desafios || [])
-    .filter((x) => !x.arquivado)
+    .filter((x) => !x.arquivado && x.desfecho !== 'encerrado') // encerrado sai, mesmo se quebrou antes
     .map((x) => ({
       id: x.id,
       titulo: x.titulo,
       tipo: x.tipo,
       estado: estadoDesafio(x, porId[x.id] || [], hoje),
     }))
-    .filter((x) => x.estado.comecou && x.estado.estado !== 'encerrado');
+    .filter((x) => x.estado.comecou);
 }
 
 // As duas tabelas inteiras (de 1000 em 1000: o PostgREST corta em 1000), pela ordem da chave. sb: o cliente do Supabase da

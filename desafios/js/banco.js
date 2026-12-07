@@ -28,7 +28,8 @@ let db = null,
   enviando = false,
   tEnvio = null,
   erroSync = '',
-  aoMudarDeFora = null;
+  aoMudarDeFora = null,
+  envios = 0; // envios confirmados: a leitura da nuvem que começou antes de um deles está velha
 
 // ===== Formato: db ↔ linhas das tabelas =====
 const preparar = (d) => limparDadosDesafios(d);
@@ -233,6 +234,7 @@ async function enviar() {
     }
 
     base = baseNormal(base);
+    envios++;
     store.set(K_BASE(u.id), JSON.stringify(base));
     limparVooLinhas(K_VOO(u.id));
     erroSync = '';
@@ -274,9 +276,21 @@ async function carregar(u, mostrar) {
   } else local = null;
 
   try {
-    const R = await lerLinhasDesafios(sb);
+    // Leitura que começou antes de um envio confirmado (tocou "Fiz" enquanto a nuvem respondia) não tem esse envio: aplicá-la
+    // desfaria a mudança já gravada lá (a linha igual à base, ausente da leitura, pareceria apagada em outro aparelho). Relê.
+    let R, antes;
+
+    for (let i = 0; i < 5; i++) {
+      antes = envios;
+      R = await lerLinhasDesafios(sb);
+
+      if (usuario !== u || envios === antes) break;
+    }
 
     if (usuario !== u) return;
+
+    if (envios !== antes)
+      throw new Error('A nuvem mudou durante a leitura. Abra de novo.');
     const r = aplicarNuvem(db || preparar({}), local ? base : null, R);
 
     db = r.db;
@@ -395,6 +409,18 @@ function editarDesafio(id, campos) {
   const v = validarDesafio({ ...x, ...campos }, hojeAqui());
 
   if (!v.ok) return v;
+
+  // Trocar fazer ↔ parar com dias já marcados inverteria o sentido das marcas (um "fiz" viraria "cedi" e quebraria): só sem
+  // marca desde o início; com marca, cria outro desafio.
+  if (
+    v.valor.tipo !== x.tipo &&
+    db.marcas.some((m) => m.desafioId === id && m.data >= x.inicio)
+  )
+    return {
+      ok: false,
+      campo: 'tipo',
+      erro: 'Com dias marcados, o tipo não muda. Crie outro desafio.',
+    };
 
   mudarDb({
     ...db,

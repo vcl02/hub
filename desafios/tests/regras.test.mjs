@@ -746,3 +746,35 @@ test('regras.js pode entrar na página inicial: nenhum nome de topo colide com o
   for (const nome of nossos)
     assert.match(nome, /^(desafio|Desafio|DESAFIO|estado|validar|limpar|ler)/, nome);
 });
+
+test('hábito fixo: no dia entre o fim e a escolha, concluído na fase "fim" (não "habito" sem semana)', () => {
+  const x = { desfecho: 'habito', desfechoEm: d(20) };
+
+  for (const hoje of [18, 19]) {
+    const e = estado(x, tudoBom, hoje);
+
+    assert.equal(e.estado, 'concluido', `dia ${hoje}`);
+    assert.equal(e.fase, 'fim');
+  }
+
+  const e = estado(x, tudoBom, 20);
+
+  assert.equal(e.estado, 'habito');
+  assert.equal(e.fase, 'habito');
+  assert.ok(e.semana);
+});
+
+test('desafios de hoje: encerrado sai mesmo se quebrou antes', () => {
+  const dbx = R.limparDadosDesafios({
+    desafios: [
+      desafio({ id: 'enc', inicio: d(1), desfecho: 'encerrado', desfechoEm: d(18) }),
+      desafio({ id: 'q', inicio: d(1) }),
+    ],
+    marcas: [],
+  });
+
+  assert.deepEqual(
+    json(R.desafiosDeHoje(dbx, d(19)).map((x) => [x.id, x.estado.estado])),
+    [['q', 'quebrado']]
+  );
+});

@@ -15,6 +15,8 @@
 - **A marca é o que aconteceu no dia:** "Fiz" (fazer) ou "Cedi" (parar). Dia sem marca: não fiz (fazer) ou aguentei (parar).
 - **Quebra, fase estrita:** fazer quebra no dia passado sem marca (hoje sem marca é só pendente, ainda dá tempo); parar quebra em qualquer marca, hoje inclusive.
 - **Quebra, manutenção (e hábito fixo):** em cada bloco de 7 dias, fazer quebra no dia em que o mínimo ficou impossível (as marcas do bloco mais os dias que sobram depois daquele dia não alcançam o alvo); dia sem marca com o mínimo ainda possível é folga, e hoje sem marca com o mínimo já batido também. Parar quebra na marca que passa do máximo do bloco. Limite 0: fazer nunca quebra, parar quebra com qualquer marca. Quebra é o dia dela; os dias seguintes não contam mais.
+- **Concluído até a escolha:** hábito fixo escolhido para um dia depois do fim: do fim até o dia anterior à escolha o desafio está "concluído" (fase fim, dia total/total em verde); o hábito fixo começa no dia da escolha.
+- **Encerrado** sai da lista da página inicial mesmo se tinha quebrado antes.
 - **Quebrado:** a ofensiva zera e aparece **Recomeçar** (o início vira hoje; as marcas antigas ficam, mas não contam). Em "parar" com "Cedi" marcado hoje, o início vira amanhã (hoje quebraria de novo); o desafio volta à lista no dia seguinte.
 - **Fim:** aparecem **Virar hábito fixo** e **Encerrar**; a escolha grava o dia (`desfechoEm`). No hábito fixo a regra da manutenção segue, em blocos de 7 dias que começam no dia da escolha (nunca antes do dia seguinte ao fim), sem fim; os dias entre o fim e a escolha ficam fora da conta (não contam a favor nem contra). Encerrado fica na lista, apagado, com Recomeçar; sai da página inicial (se tinha quebrado antes, continua quebrado). Recomeçar zera o desfecho e o dia da escolha.
 - **Ofensiva:** dias bons seguidos desde o início (fazer: marcado; parar: sem cedi; na manutenção, os dias dentro do limite também), mais hoje se já está bom.
@@ -31,6 +33,7 @@
 
 - Título (até 80 letras), tipo (Fazer ou Parar), dias estritos (30), manutenção (30), mínimo por semana (fazer) ou máximo por semana (parar) (3) e início (hoje), com os padrões preenchidos e editáveis. Embaixo: "Padrão: 30 dias (Lally et al. 2009: mediana de 66 dias para formar hábito)".
 - Erro (título vazio, número fora do intervalo, data inválida): a mensagem embaixo, o campo com foco, nada muda.
+- **Tipo:** editando, fazer ↔ parar só muda se não houver nenhuma marca desde o início (uma marca de "Fiz" viraria "Cedi" e quebraria). Com marca: "Com dias marcados, o tipo não muda. Crie outro desafio." (campo Tipo).
 - Editando, também: **Arquivar**/**Desarquivar**, **Encerrar** (só no hábito fixo) e **Apagar** (lixeira; toque duplo: o 1º deixa vermelho por 3 s, o 2º apaga o desafio e as marcas dele).
 - Fecha no X, tocando fora ou no Esc.
 

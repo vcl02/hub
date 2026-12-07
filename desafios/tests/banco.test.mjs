@@ -545,3 +545,55 @@ test('apagado em outro aparelho e intocado aqui: sai daqui ao abrir (não volta 
   assert.equal(A2.temPendente(), false);
   assert.deepEqual(escritas(nuvem), []);
 });
+
+test('abrir com a leitura da nuvem lenta: o "Fiz" tocado e enviado durante a espera não é desfeito pela leitura velha (releitura)', async () => {
+  const nuvem = nuvemCom(),
+    A = await aberto(nuvem);
+
+  let vezes = 0;
+
+  nuvem.atrasarLeitura = async (tabela) => {
+    if (tabela !== 'desafios_dia' || vezes++) return;
+    A.marcarDia('d1', ONTEM);
+    await A.enviar();
+  };
+
+  await A.carregar(U, () => {});
+
+  assert.equal(A.E.erroSync, '');
+  assert.deepEqual(
+    json(A.E.db.marcas.map((m) => m.data)),
+    [ONTEM],
+    'a marca continua no db'
+  );
+  assert.deepEqual(
+    json(Object.values(A.E.base.desafios_dia).map((m) => m.data)),
+    [ONTEM],
+    'e na base'
+  );
+  assert.deepEqual(dias(nuvem), [ONTEM], 'e na nuvem (nada foi apagado)');
+  assert.equal(A.temPendente(), false);
+});
+
+test('editar: trocar fazer ↔ parar com marca desde o início é recusado (campo tipo); sem marca, troca', async () => {
+  const nuvem = nuvemCom({ desafios_dia: [marca(ONTEM)] }),
+    A = await aberto(nuvem);
+
+  const antes = JSON.stringify(A.E.db),
+    r = A.editarDesafio('d1', { tipo: 'parar' });
+
+  assert.equal(r.ok, false);
+  assert.equal(r.campo, 'tipo');
+  assert.equal(JSON.stringify(A.E.db), antes);
+
+  // marca antes do início não conta: troca
+  const B = await aberto(nuvemCom({ desafios_dia: [marca('2026-11-20')] }));
+
+  assert.equal(B.editarDesafio('d1', { tipo: 'parar' }).ok, true);
+  assert.equal(B.E.db.desafios[0].tipo, 'parar');
+
+  const C = await aberto(nuvemCom());
+
+  assert.equal(C.editarDesafio('d1', { tipo: 'parar' }).ok, true);
+  assert.equal(C.editarDesafio('d1', { tipo: 'fazer', titulo: 'X' }).ok, true);
+});

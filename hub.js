@@ -463,9 +463,17 @@ function desenharDesafios(dia, hoje, semana) {
     lista = d ? desafiosDeHoje(d, dia) : [];
 
   sec.hidden = !lista.length;
-  sec.querySelectorAll('.app').forEach((a) => a.remove());
+  // As linhas ficam (só o que mudou se reescreve): recriar a cada desenho repetiria a animação de entrada e perderia o toque
+  // entre o pointerdown e o click
+  const fica = new Set(lista.map((x) => x.id));
+
+  sec.querySelectorAll('.app').forEach((a) => {
+    if (!fica.has(a.dataset.desafio)) a.remove();
+  });
 
   if (!lista.length) return;
+
+  let anterior = null;
 
   const porId = desafioMarcasPorId(d.marcas);
 
@@ -475,13 +483,17 @@ function desenharDesafios(dia, hoje, semana) {
       v = valorDoDesafio(e),
       doDia = e.mapa[dia],
       acesa = doDia === 'feito' || (doDia === 'folga' && e.ofensiva > 0),
-      a = document.createElement('a');
+      a =
+        [...sec.querySelectorAll('.app')].find((y) => y.dataset.desafio === id) ||
+        document.createElement('a'),
+      classe = 'app habito' + (doDia === 'feito' ? ' feito' : '');
 
-    a.className = 'app habito' + (doDia === 'feito' ? ' feito' : '');
+    if (a.className !== classe) a.className = classe;
     a.href = 'desafios/';
     a.dataset.desafio = id;
     a.style.setProperty('--cor', COR_DESAFIOS);
-    a.innerHTML =
+
+    const html =
       '<img class="app-icone" src="desafios/icons/desafios-192.png" alt="" width="44" height="44" />' +
       `<span class="hab-texto"><span class="app-nome">${escHub(titulo)}</span>` +
       `<span class="hab-valor${v.acima ? ' acima' : ''}${v.bom ? ' bom' : ''}">${escHub(v.texto)}</span></span>` +
@@ -494,7 +506,22 @@ function desenharDesafios(dia, hoje, semana) {
         )
         .join('') +
       '</span>';
-    sec.append(a);
+
+    if (a.dataset.html !== html) {
+      a.innerHTML = html;
+      a.dataset.html = html;
+    }
+
+    // só move (ou insere) quem está fora do lugar: mover reinicia a animação de entrada
+    const lugar = anterior ? anterior.nextElementSibling : sec.querySelector('.app');
+
+    if (lugar !== a) {
+      if (anterior) anterior.after(a);
+      else if (lugar) lugar.before(a);
+      else sec.append(a);
+    }
+
+    anterior = a;
   }
 }
 

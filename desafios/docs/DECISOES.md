@@ -33,3 +33,9 @@ O porquê das escolhas. A regra vigente fica em `REGRAS.md`; o jeito de trabalha
 - Dias passados da semana se tocam para marcar ou desmarcar: no fazer estrito, esquecer de marcar ontem quebraria o desafio sem volta.
 - Sem `?dia` e sem navegação entre dias: o app é uma lista de desafios, não o registro de um dia; o estado de um dia passado já está na faixa da semana e na página inicial num dia anterior.
 - Salvar sem o `repetido`: depois de um erro (título vazio), corrigir e salvar logo seria ignorado; o formulário fecha no 1º salvar que dá certo, então o 2º toque não cria outro.
+
+## Troca de tipo bloqueada e releitura ao abrir (07/12/2026)
+
+- **Trocar fazer ↔ parar** com marca desde o início é recusado: a mesma linha de `desafios_dia` significa "fiz" num e "cedi" no outro, então a troca quebraria o desafio por um dia que o usuário cumpriu. Sem marca desde o início, troca. Quem quer o outro tipo cria outro desafio (opção recomendada; a alternativa, inverter as marcas, reescreveria o histórico).
+- **Abrir lê a nuvem de novo se um envio terminou durante a leitura** (`envios` em `banco.js`, até 5 vezes): o "Fiz" tocado enquanto a nuvem respondia sobe, e a leitura que começou antes dele não o tem; aplicá-la faria a marca, igual à base e ausente da leitura, parecer apagada em outro aparelho e sumir daqui. Esgotadas as 5, vira erro de sincronização ("Abra de novo") em vez de aplicar a leitura velha.
+- **Linhas da página inicial reaproveitadas:** o `hub.js` mantém o `<a>` de cada desafio (por `data-desafio`) e só reescreve o que mudou; recriar a cada desenho repetia a animação de entrada e perdia o toque entre o pointerdown e o click.
