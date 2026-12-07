@@ -123,5 +123,6 @@ test('linhas dos Desafios: o mesmo <a> sobrevive a dois desenhos, só reescreve 
 
   desenhar([desafio('1', { arquivado: true }), desafio('2', { arquivado: true })]);
   assert.equal(sec.filhos.length, 0);
-  assert.equal(sec.hidden, true);
+  // sem desafios, a seção fica: o título leva ao app (é o único caminho até ele para criar o primeiro)
+  assert.equal(sec.hidden, false);
 });

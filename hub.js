@@ -462,7 +462,8 @@ function desenharDesafios(dia, hoje, semana) {
     d = dados.desafios ? limparDadosDesafios(dados.desafios) : null,
     lista = d ? desafiosDeHoje(d, dia) : [];
 
-  sec.hidden = !lista.length;
+  // Com as tabelas, a seção fica mesmo vazia: o título "Desafios ›" é o caminho até o app para criar o primeiro
+  sec.hidden = !d;
   // As linhas ficam (só o que mudou se reescreve): recriar a cada desenho repetiria a animação de entrada e perderia o toque
   // entre o pointerdown e o click
   const fica = new Set(lista.map((x) => x.id));
