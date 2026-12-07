@@ -1,19 +1,26 @@
 'use strict';
-// Regras dos Desafios, só funções puras (sem página, sem rede, sem dependências): o estado de cada desafio e de cada temporada
-// num dia, a validação do que se digita e a limpeza do db (a mesma no app, na base guardada e na leitura do hub). No fim, a
-// leitura para a página inicial (lerDesafiosParaHub), que recebe o cliente do Supabase e só lê.
+// Regras dos Desafios, só funções puras (sem página, sem rede, sem dependências): o estado de cada desafio num dia, a validação
+// do que se digita e a limpeza do db (a mesma no app, na base guardada e na leitura do hub). No fim, a leitura para a página
+// inicial (lerDesafiosParaHub), que recebe o cliente do Supabase e só lê.
 // A página inicial carrega este arquivo junto com os dela (habitos.js, al/gasto.js…): todo nome de topo começa com desafio,
-// Desafio, temporada ou DESAFIO (o teste confere que nenhum colide com os da página inicial). As contas de dia são as de
-// al/gasto.js e habitos.js (diaDoInstante, diaMais), aqui com nome próprio.
-//   db = { temporadas: [{ id, titulo, dias, inicio, arquivada, criadaEm, editadaEm }],
-//          desafios:   [{ id, titulo, tipo, dias, inicio, temporadaId, arquivado, criadaEm, editadaEm }],
-//          marcas:     [{ desafioId, data, marcadaEm }] }      // um dia marcado = cumprido ("fiz" ou "aguentei")
+// Desafio ou DESAFIO (o teste confere que nenhum colide com os da página inicial). As contas de dia são as de al/gasto.js e
+// habitos.js (diaDoInstante, diaMais), aqui com nome próprio.
+// Cada desafio é uma temporada (season, pedido do Victor, 07/12/2026) de duas fases:
+//   1. estrita (dias, padrão 30): sem intervalo. Fazer: todo dia marcado ("fiz"). Parar: nenhum dia marcado ("cedi").
+//   2. manutenção (manutencao, padrão 30), em blocos de 7 dias contados do começo dela: fazer, no mínimo limite (3) marcas por
+//      bloco; parar, no máximo limite (3). Bloco final mais curto: limite proporcional, para cima.
+// Fora da regra, quebra (ofensiva 0; recomeçar = início novo, as marcas antigas ficam). No fim, desfecho: habito (a regra da
+// manutenção segue, em blocos de 7 dias, sem fim) ou encerrado.
+//   db = { desafios: [{ id, titulo, tipo, dias, manutencao, limite, inicio, desfecho, arquivado, criadaEm, editadaEm }],
+//          marcas:   [{ desafioId, data, marcadaEm }] }      // marca = o que aconteceu no dia: fiz (fazer) ou cedi (parar)
 // Datas: AAAA-MM-DD no horário do aparelho; instantes em ISO (UTC).
-const DESAFIO_DIAS_PADRAO = 30, // desafio: pouco menos da metade de 70 (pedido do Victor, 07/12/2026)
-  TEMPORADA_DIAS_PADRAO = 60, // temporada: 2 meses
+const DESAFIO_DIAS_PADRAO = 30, // fase estrita: pouco menos da metade de 70 (Lally et al. 2009, mediana de 66 dias; Victor)
+  DESAFIO_MANUTENCAO_PADRAO = 30, // fase de manutenção: o resto dos 60 dias (2 meses) da season
+  DESAFIO_LIMITE_PADRAO = 3, // vezes por semana na manutenção: no mínimo (fazer), no máximo (parar)
   DESAFIO_DIAS_MAX = 365,
   DESAFIO_TITULO_MAX = 80,
-  DESAFIO_TIPOS = Object.freeze(['fazer', 'evitar']); // fazer algo todo dia, ou ficar sem algo
+  DESAFIO_TIPOS = Object.freeze(['fazer', 'parar']), // fazer algo novo, ou parar algo
+  DESAFIO_DESFECHOS = Object.freeze(['habito', 'encerrado']);
 
 // ===== Dias =====
 // Dia (AAAA-MM-DD, hora do aparelho) de um instante em ms: o diaDoInstante de al/gasto.js
@@ -64,17 +71,22 @@ const desafioTitulo = (t) =>
 
 const desafioTamanho = (t) => [...t].length;
 
-// Dias: inteiro de 1 a 365 (número ou texto com o número, como vem do campo); null = inválido
-const desafioDias = (v) => {
+// Inteiro de min a max (número ou texto com o número, como vem do campo); null = inválido
+const desafioInteiro = (v, min, max) => {
   const n = typeof v === 'string' && v.trim() !== '' ? Number(v.trim()) : v;
 
-  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= DESAFIO_DIAS_MAX
-    ? n
-    : null;
+  return typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max ? n : null;
 };
 
-// Valida título, dias e início comuns a temporada e desafio. padrao: os dias que valem sem o campo (vazio também).
-function desafioValidarComum(e, hoje, padrao) {
+const desafioDias = (v) => desafioInteiro(v, 1, DESAFIO_DIAS_MAX),
+  desafioManutencao = (v) => desafioInteiro(v, 0, DESAFIO_DIAS_MAX),
+  desafioLimite = (v) => desafioInteiro(v, 0, 7);
+
+const desafioVazio = (v) => v === undefined || v === null || v === '';
+
+// Desafio novo ou editado: { titulo, tipo?, dias?, manutencao?, limite?, inicio? } → { ok, valor } ou { ok: false, campo, erro }.
+// Sem tipo, fazer; sem dias, 30; sem manutenção, 30; sem limite, 3; sem início, hoje.
+function validarDesafio(e, hoje) {
   const titulo = desafioTitulo(e?.titulo);
 
   if (!titulo) return { ok: false, campo: 'titulo', erro: 'Dê um título.' };
@@ -86,46 +98,44 @@ function desafioValidarComum(e, hoje, padrao) {
       erro: `O título tem no máximo ${DESAFIO_TITULO_MAX} letras.`,
     };
 
-  const semDias = e?.dias === undefined || e?.dias === null || e?.dias === '',
-    dias = semDias ? padrao : desafioDias(e.dias);
+  const tipo = desafioVazio(e?.tipo) ? 'fazer' : e.tipo;
+
+  if (!DESAFIO_TIPOS.includes(tipo))
+    return { ok: false, campo: 'tipo', erro: 'Tipo: fazer ou parar.' };
+
+  const dias = desafioVazio(e?.dias) ? DESAFIO_DIAS_PADRAO : desafioDias(e.dias);
 
   if (dias === null)
     return {
       ok: false,
       campo: 'dias',
-      erro: `A duração é um número inteiro de 1 a ${DESAFIO_DIAS_MAX} dias.`,
+      erro: `A fase estrita tem de 1 a ${DESAFIO_DIAS_MAX} dias.`,
     };
 
-  const inicio = e?.inicio === undefined || e?.inicio === '' ? hoje : e.inicio;
+  const manutencao = desafioVazio(e?.manutencao)
+    ? DESAFIO_MANUTENCAO_PADRAO
+    : desafioManutencao(e.manutencao);
+
+  if (manutencao === null)
+    return {
+      ok: false,
+      campo: 'manutencao',
+      erro: `A manutenção tem de 0 a ${DESAFIO_DIAS_MAX} dias.`,
+    };
+
+  const limite = desafioVazio(e?.limite)
+    ? DESAFIO_LIMITE_PADRAO
+    : desafioLimite(e.limite);
+
+  if (limite === null)
+    return { ok: false, campo: 'limite', erro: 'O limite é de 0 a 7 vezes por semana.' };
+
+  const inicio = desafioVazio(e?.inicio) ? hoje : e.inicio;
 
   if (!desafioDataOk(inicio))
     return { ok: false, campo: 'inicio', erro: 'Data de início inválida.' };
 
-  return { ok: true, valor: { titulo, dias, inicio } };
-}
-
-// Temporada nova ou editada: { titulo, dias?, inicio? } → { ok, valor: { titulo, dias, inicio } } ou { ok: false, campo, erro }.
-// Sem dias, 60; sem início, hoje.
-const validarTemporada = (e, hoje) => desafioValidarComum(e, hoje, TEMPORADA_DIAS_PADRAO);
-
-// Desafio novo ou editado: { titulo, tipo?, dias?, inicio?, temporadaId? }. Sem tipo, fazer; sem dias, 30; sem início, hoje;
-// temporadaId vazio = sem temporada (quem chama confere se a temporada existe).
-function validarDesafio(e, hoje) {
-  const c = desafioValidarComum(e, hoje, DESAFIO_DIAS_PADRAO);
-
-  if (!c.ok) return c;
-
-  const tipo = e?.tipo === undefined || e?.tipo === '' ? 'fazer' : e.tipo;
-
-  if (!DESAFIO_TIPOS.includes(tipo))
-    return { ok: false, campo: 'tipo', erro: 'Tipo: fazer ou evitar.' };
-
-  const t = e?.temporadaId ?? null;
-
-  if (t !== null && t !== '' && !desafioIdOk(t))
-    return { ok: false, campo: 'temporadaId', erro: 'Temporada inválida.' };
-
-  return { ok: true, valor: { ...c.valor, tipo, temporadaId: t || null } };
+  return { ok: true, valor: { titulo, tipo, dias, manutencao, limite, inicio } };
 }
 
 // ===== Limpeza do db (cópia local, base guardada, linhas da nuvem) =====
@@ -145,22 +155,7 @@ const desafioIso = (v) => {
 const desafioTituloLimpo = (t) =>
   [...desafioTitulo(t)].slice(0, DESAFIO_TITULO_MAX).join('').trim() || 'Sem título';
 
-function desafioLimparComum(x, padrao) {
-  const editadaEm = desafioIso(x.editadaEm) || desafioIso(x.criadaEm) || DESAFIO_EPOCA,
-    criadaEm = desafioIso(x.criadaEm) || editadaEm;
-
-  return {
-    id: x.id,
-    titulo: desafioTituloLimpo(x.titulo),
-    dias: desafioDias(x.dias) ?? padrao,
-    // início inválido (não acontece com a tabela, que é date not null): o dia em que foi criado
-    inicio: desafioDataOk(x.inicio) ? x.inicio : desafioDiaDoInstante(Date.parse(criadaEm)),
-    criadaEm,
-    editadaEm,
-  };
-}
-
-// Mantém, por chave, a de edição mais recente (empate: a primeira)
+// Mantém, por chave, a escolhida por depois (empate: a primeira)
 function desafioUnicos(L, chave, depois) {
   const m = new Map();
 
@@ -174,34 +169,37 @@ function desafioUnicos(L, chave, depois) {
   return [...m.values()];
 }
 
-const desafioMaisNova = (a, b) => a.editadaEm > b.editadaEm;
-
 function limparDadosDesafios(d) {
-  const lista = (L) => (Array.isArray(L) ? L.filter((x) => x && typeof x === 'object') : []);
-
-  const temporadas = desafioUnicos(
-    lista(d?.temporadas)
-      .filter((t) => desafioIdOk(t.id))
-      .map((t) => ({
-        ...desafioLimparComum(t, TEMPORADA_DIAS_PADRAO),
-        arquivada: t.arquivada === true,
-      })),
-    (t) => t.id,
-    desafioMaisNova
-  ).sort((a, b) => a.inicio.localeCompare(b.inicio) || a.id.localeCompare(b.id));
+  const lista = (L) =>
+    Array.isArray(L) ? L.filter((x) => x && typeof x === 'object') : [];
 
   const desafios = desafioUnicos(
     lista(d?.desafios)
       .filter((x) => desafioIdOk(x.id))
-      .map((x) => ({
-        ...desafioLimparComum(x, DESAFIO_DIAS_PADRAO),
-        tipo: DESAFIO_TIPOS.includes(x.tipo) ? x.tipo : 'fazer',
-        // temporada que não existe (apagada em outro aparelho) fica como está: quem mostra trata como "sem temporada"
-        temporadaId: desafioIdOk(x.temporadaId) ? x.temporadaId : null,
-        arquivado: x.arquivado === true,
-      })),
+      .map((x) => {
+        const editadaEm =
+            desafioIso(x.editadaEm) || desafioIso(x.criadaEm) || DESAFIO_EPOCA,
+          criadaEm = desafioIso(x.criadaEm) || editadaEm;
+
+        return {
+          id: x.id,
+          titulo: desafioTituloLimpo(x.titulo),
+          tipo: DESAFIO_TIPOS.includes(x.tipo) ? x.tipo : 'fazer',
+          dias: desafioDias(x.dias) ?? DESAFIO_DIAS_PADRAO,
+          manutencao: desafioManutencao(x.manutencao) ?? DESAFIO_MANUTENCAO_PADRAO,
+          limite: desafioLimite(x.limite) ?? DESAFIO_LIMITE_PADRAO,
+          // início inválido (não acontece com a tabela, que é date not null): o dia em que foi criado
+          inicio: desafioDataOk(x.inicio)
+            ? x.inicio
+            : desafioDiaDoInstante(Date.parse(criadaEm)),
+          desfecho: DESAFIO_DESFECHOS.includes(x.desfecho) ? x.desfecho : null,
+          arquivado: x.arquivado === true,
+          criadaEm,
+          editadaEm,
+        };
+      }),
     (x) => x.id,
-    desafioMaisNova
+    (a, b) => a.editadaEm > b.editadaEm
   ).sort((a, b) => a.criadaEm.localeCompare(b.criadaEm) || a.id.localeCompare(b.id));
 
   // Marca de desafio que não existe (apagado em outro aparelho) fica: não some da nuvem por este aparelho não conhecê-lo.
@@ -216,30 +214,25 @@ function limparDadosDesafios(d) {
       })),
     (m) => m.desafioId + '|' + m.data,
     (a, b) => a.marcadaEm < b.marcadaEm // a primeira vez que o dia foi marcado
-  ).sort((a, b) => a.desafioId.localeCompare(b.desafioId) || a.data.localeCompare(b.data));
+  ).sort(
+    (a, b) => a.desafioId.localeCompare(b.desafioId) || a.data.localeCompare(b.data)
+  );
 
-  return { temporadas, desafios, marcas };
+  return { desafios, marcas };
 }
 
-// Linhas das tabelas ({ desafios_temporada: [], desafios_desafio: [], desafios_dia: [] }) → db, com a mesma limpeza
+// Linhas das tabelas ({ desafios_desafio: [], desafios_dia: [] }) → db, com a mesma limpeza
 const desafiosDeLinhas = (R) =>
   limparDadosDesafios({
-    temporadas: (R?.desafios_temporada || []).map((l) => ({
-      id: l?.id,
-      titulo: l?.titulo,
-      dias: l?.dias,
-      inicio: l?.inicio,
-      arquivada: l?.arquivada,
-      criadaEm: l?.criada_em,
-      editadaEm: l?.editada_em,
-    })),
     desafios: (R?.desafios_desafio || []).map((l) => ({
       id: l?.id,
       titulo: l?.titulo,
       tipo: l?.tipo,
       dias: l?.dias,
+      manutencao: l?.manutencao,
+      limite: l?.limite,
       inicio: l?.inicio,
-      temporadaId: l?.temporada_id,
+      desfecho: l?.desfecho,
       arquivado: l?.arquivado,
       criadaEm: l?.criada_em,
       editadaEm: l?.editada_em,
@@ -267,51 +260,148 @@ function desafioDiasMarcados(desafio, marcas) {
   return S;
 }
 
-// Sem intervalo: a sequência conta os dias marcados seguidos a partir do início. Só valem marcas de dias até hoje, dentro do
-// desafio (do início ao fim); marca de antes do início (de uma tentativa anterior: recomeçar só muda o início) não conta.
-// Cada dia do desafio no mapa: feito (marcado), falhou (passou sem marca: quebrou ali), pendente (hoje sem marca: ainda dá
-// tempo), depois (depois da quebra: não conta mais) e futuro (ainda não chegou).
-// Estado: andamento, concluido (todos os dias marcados) ou quebrado (um dia passou sem marca; ofensiva 0).
-// Devolve { id, estado, ofensiva, chegou (dias seguidos antes da quebra), diaN (o dia de hoje no desafio: 0 antes de começar,
-// no máximo dias), dias, inicio, fim, comecou, feitoHoje, faltam (dias a cumprir, contando hoje), quebrouEm, mapa }.
+// Alvo do bloco da manutenção com n dias (7, ou menos no último): o limite proporcional, para cima
+const desafioAlvoDoBloco = (limite, n) => Math.ceil((limite * n) / 7);
+
+// Estado do desafio em hoje. Só valem marcas de dias do início até hoje (marca de antes do início, de uma tentativa anterior,
+// não conta: recomeçar só muda o início).
+// Cada dia no mapa (do início até o fim, ou até hoje no hábito fixo):
+//   feito: dia bom (fazer: fiz; parar: não cedi). Na manutenção do fazer, só o dia com marca.
+//   folga: na manutenção, dia que não conta contra (fazer: sem marca; parar: cedi dentro do limite)
+//   falhou: o dia em que quebrou
+//   pendente: hoje, ainda sem decidir (fazer sem marca; parar sem marca)
+//   depois: depois da quebra (não conta mais)
+//   futuro: ainda não chegou
+// Quebra: estrita, dia passado sem "fiz" ou qualquer "cedi" (hoje inclusive). Manutenção do fazer: no dia em que o mínimo do bloco
+// ficou impossível (dias que sobram no bloco, depois daquele, não alcançam); hoje sem marca não quebra (ainda dá tempo).
+// Manutenção do parar: no dia da marca que passou do máximo do bloco.
+// Devolve { id, tipo, estado (andamento, concluido, habito, encerrado ou quebrado), fase (estrita, manutencao, habito ou fim),
+// ofensiva (dias bons seguidos até ontem, mais hoje se já está bom), diaN (o dia de hoje no desafio, 0 antes de começar),
+// total (dias + manutencao), dias, manutencao, limite, inicio, fimEstrita, fim, comecou, marcadoHoje, quebrouEm,
+// semana (manutenção ou hábito: { inicio, fim, marcas, alvo } do bloco de hoje; null na estrita), mapa }.
 function estadoDesafio(desafio, marcas, hoje) {
   const dias = desafioDias(desafio.dias) ?? DESAFIO_DIAS_PADRAO,
+    manutencao = desafioManutencao(desafio.manutencao) ?? DESAFIO_MANUTENCAO_PADRAO,
+    limite = desafioLimite(desafio.limite) ?? DESAFIO_LIMITE_PADRAO,
+    parar = desafio.tipo === 'parar',
+    habito = desafio.desfecho === 'habito',
+    encerrado = desafio.desfecho === 'encerrado',
+    total = dias + manutencao,
     inicio = desafio.inicio,
-    fim = desafioFim(inicio, dias),
+    fimEstrita = desafioFim(inicio, dias),
+    fim = desafioFim(inicio, total),
+    comecou = hoje >= inicio,
     marcados = desafioDiasMarcados(desafio, marcas),
     mapa = {};
 
-  let feitos = 0,
-    quebrouEm = null;
+  // até onde olhar: o fim, ou hoje no hábito fixo depois do fim
+  const ultimo = habito && hoje > fim ? hoje : fim,
+    inicioManut = desafioDiaMais(fimEstrita, 1);
 
-  for (let i = 0, d = inicio; i < dias; i++, d = desafioDiaMais(d, 1))
+  let quebrouEm = null,
+    semana = null;
+
+  // Fase estrita
+  for (let d = inicio; d <= fimEstrita; d = desafioDiaMais(d, 1)) {
     if (d > hoje) mapa[d] = 'futuro';
     else if (quebrouEm) mapa[d] = 'depois';
-    else if (marcados.has(d)) {
-      mapa[d] = 'feito';
-      feitos++;
-    } else if (d === hoje) mapa[d] = 'pendente';
-    else {
+    else if (parar ? marcados.has(d) : !marcados.has(d) && d < hoje) {
       mapa[d] = 'falhou';
       quebrouEm = d;
+    } else if (marcados.has(d) || d < hoje) mapa[d] = 'feito';
+    else mapa[d] = 'pendente';
+  }
+
+  // Manutenção (e hábito fixo), em blocos de 7 dias a partir do começo dela
+  for (let b = inicioManut; b <= ultimo; b = desafioDiaMais(b, 7)) {
+    const fimB = habito ? desafioDiaMais(b, 6) : [desafioDiaMais(b, 6), fim].sort()[0],
+      n = desafioDiasEntre(b, fimB) + 1,
+      alvo = desafioAlvoDoBloco(limite, n);
+
+    let conta = 0;
+
+    for (let d = b; d <= fimB && d <= ultimo; d = desafioDiaMais(d, 1)) {
+      if (d > hoje) {
+        mapa[d] = 'futuro';
+        continue;
+      }
+
+      if (quebrouEm) {
+        mapa[d] = 'depois';
+        continue;
+      }
+
+      const m = marcados.has(d);
+
+      if (m) conta++;
+      const sobram = desafioDiasEntre(d, fimB); // dias do bloco depois de d
+
+      if (parar) {
+        if (m && conta > alvo) {
+          mapa[d] = 'falhou';
+          quebrouEm = d;
+        } else if (m) mapa[d] = 'folga';
+        else mapa[d] = d === hoje ? 'pendente' : 'feito';
+      } else if (m) mapa[d] = 'feito';
+      else if (d === hoje)
+        // já bateu o mínimo do bloco: hoje é folga; não dá mais para bater, nem marcando hoje: quebrou hoje
+        mapa[d] =
+          conta >= alvo ? 'folga' : conta + sobram + 1 < alvo ? 'falhou' : 'pendente';
+      else if (conta + sobram < alvo) {
+        mapa[d] = 'falhou';
+        quebrouEm = d;
+      } else mapa[d] = 'folga';
+
+      if (mapa[d] === 'falhou' && !quebrouEm) quebrouEm = d;
     }
 
-  const estado = quebrouEm ? 'quebrado' : feitos >= dias ? 'concluido' : 'andamento',
-    comecou = hoje >= inicio;
+    if (hoje >= b && hoje <= fimB) semana = { inicio: b, fim: fimB, marcas: conta, alvo };
+  }
+
+  // Ofensiva: dias bons (feito ou folga) seguidos do início até ontem, mais hoje se já está bom
+  let ofensiva = 0;
+
+  if (!quebrouEm)
+    for (let d = inicio; d <= hoje && d <= ultimo; d = desafioDiaMais(d, 1))
+      if (mapa[d] === 'feito' || mapa[d] === 'folga') ofensiva++;
+
+  const fase =
+    !comecou || hoje <= fimEstrita
+      ? 'estrita'
+      : hoje <= fim
+        ? 'manutencao'
+        : habito
+          ? 'habito'
+          : 'fim';
+
+  const estado = quebrouEm
+    ? 'quebrado'
+    : encerrado
+      ? 'encerrado'
+      : habito && hoje > fim
+        ? 'habito'
+        : hoje > fim
+          ? 'concluido'
+          : 'andamento';
 
   return {
     id: desafio.id,
+    tipo: parar ? 'parar' : 'fazer',
     estado,
-    ofensiva: quebrouEm ? 0 : feitos,
-    chegou: feitos,
-    diaN: comecou ? Math.min(dias, desafioDiasEntre(inicio, hoje) + 1) : 0,
+    fase,
+    ofensiva,
+    diaN: comecou ? desafioDiasEntre(inicio, hoje) + 1 : 0,
+    total,
     dias,
+    manutencao,
+    limite,
     inicio,
+    fimEstrita,
     fim,
     comecou,
-    feitoHoje: mapa[hoje] === 'feito',
-    faltam: estado === 'andamento' ? dias - feitos : 0,
+    marcadoHoje: marcados.has(hoje),
     quebrouEm,
+    semana,
     mapa,
   };
 }
@@ -320,7 +410,6 @@ function estadoDesafio(desafio, marcas, hoje) {
 const desafioSituacaoNoDia = (e, dia) =>
   e.mapa[dia] ?? (dia < e.inicio ? 'antes' : 'fora');
 
-// ===== Estado de uma temporada =====
 // Marcas por desafio: { desafioId: [marcas] } a partir da lista de marcas do db
 function desafioMarcasPorId(marcas) {
   const R = {};
@@ -331,43 +420,10 @@ function desafioMarcasPorId(marcas) {
   return R;
 }
 
-// A temporada no dia: diaN (0 antes de começar, no máximo dias), fim, encerrada (passou do fim), faltam (dias até o fim,
-// contando hoje) e os desafios dela (não arquivados), com o estado de cada um e quantos estão em cada estado.
-// marcasPorDesafio: { desafioId: [marcas] } ou a lista de marcas do db.
-function estadoTemporada(temporada, desafios, marcasPorDesafio, hoje) {
-  const dias = desafioDias(temporada.dias) ?? TEMPORADA_DIAS_PADRAO,
-    fim = desafioFim(temporada.inicio, dias),
-    comecou = hoje >= temporada.inicio,
-    encerrada = hoje > fim,
-    porId = Array.isArray(marcasPorDesafio)
-      ? desafioMarcasPorId(marcasPorDesafio)
-      : marcasPorDesafio || {};
-
-  const estados = (Array.isArray(desafios) ? desafios : [])
-    .filter((d) => d && d.temporadaId === temporada.id && !d.arquivado)
-    .map((d) => estadoDesafio(d, porId[d.id] || [], hoje));
-
-  const quantos = (s) => estados.filter((e) => e.estado === s).length;
-
-  return {
-    id: temporada.id,
-    diaN: comecou ? Math.min(dias, desafioDiasEntre(temporada.inicio, hoje) + 1) : 0,
-    dias,
-    inicio: temporada.inicio,
-    fim,
-    comecou,
-    encerrada,
-    faltam: encerrada ? 0 : desafioDiasEntre(comecou ? hoje : temporada.inicio, fim) + 1,
-    desafios: estados,
-    concluidos: quantos('concluido'),
-    quebrados: quantos('quebrado'),
-    andamento: quantos('andamento'),
-  };
-}
-
 // ===== Para a página inicial (só leitura) =====
-// Os desafios de hoje: os não arquivados que já começaram e estão em andamento, os que faltam marcar hoje primeiro.
-// d: o db (limparDadosDesafios). Cada um: { id, titulo, tipo, temporadaId, estado (o de estadoDesafio) }.
+// Os desafios que aparecem: não arquivados, já começados, em andamento, concluídos esperando o desfecho, ou hábito fixo; os
+// quebrados também (para recomeçar), os encerrados não. Ordem de criação. d: o db (limparDadosDesafios).
+// Cada um: { id, titulo, tipo, estado (o de estadoDesafio) }.
 function desafiosDeHoje(d, hoje) {
   const porId = desafioMarcasPorId(d?.marcas);
 
@@ -377,17 +433,14 @@ function desafiosDeHoje(d, hoje) {
       id: x.id,
       titulo: x.titulo,
       tipo: x.tipo,
-      temporadaId: x.temporadaId,
       estado: estadoDesafio(x, porId[x.id] || [], hoje),
     }))
-    .filter((x) => x.estado.comecou && x.estado.estado === 'andamento')
-    .sort((a, b) => a.estado.feitoHoje - b.estado.feitoHoje);
+    .filter((x) => x.estado.comecou && x.estado.estado !== 'encerrado');
 }
 
-// As três tabelas inteiras (de 1000 em 1000: o PostgREST corta em 1000), pela ordem da chave. sb: o cliente do Supabase da
+// As duas tabelas inteiras (de 1000 em 1000: o PostgREST corta em 1000), pela ordem da chave. sb: o cliente do Supabase da
 // página (com o fetchComTeto do núcleo). Sem a tabela (migration não aplicada): o erro sobe, quem chama segue sem os desafios.
 const DESAFIO_TABELAS = Object.freeze({
-  desafios_temporada: ['id'],
   desafios_desafio: ['id'],
   desafios_dia: ['desafio_id', 'data'],
 });
@@ -414,5 +467,5 @@ async function lerLinhasDesafios(sb) {
   return R;
 }
 
-// O db dos Desafios como está na nuvem, limpo: o que o hub.js usa (com desafiosDeHoje, estadoDesafio, estadoTemporada)
+// O db dos Desafios como está na nuvem, limpo: o que o hub.js usa (com desafiosDeHoje e estadoDesafio)
 const lerDesafiosParaHub = async (sb) => desafiosDeLinhas(await lerLinhasDesafios(sb));

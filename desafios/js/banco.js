@@ -1,6 +1,6 @@
 'use strict';
 
-// Banco: Supabase + cópia local e sincronização por diferença (desafios_temporada, desafios_desafio e desafios_dia).
+// Banco: Supabase + cópia local e sincronização por diferença (desafios_desafio e desafios_dia).
 // Cada mudança grava a cópia local na hora e, 0,8 s depois, envia ao Supabase só as linhas que mudaram (diferença para "base",
 // a última versão confirmada pelo servidor). Sem internet, fica pendente e envia ao reconectar.
 // Aba parada (24/11/2026, AGENTS.md da raiz): nenhuma linha sobe inteira por cima do que outro aparelho gravou nela depois da
@@ -43,39 +43,36 @@ function linhas(d) {
     L[t][chaveDe(t, l)] = l;
   };
 
-  for (const t of d.temporadas)
-    por('desafios_temporada', {
-      id: t.id,
-      titulo: t.titulo,
-      dias: t.dias,
-      inicio: t.inicio,
-      arquivada: t.arquivada,
-      criada_em: t.criadaEm,
-      editada_em: t.editadaEm,
-    });
-
   for (const x of d.desafios)
     por('desafios_desafio', {
       id: x.id,
       titulo: x.titulo,
       tipo: x.tipo,
       dias: x.dias,
+      manutencao: x.manutencao,
+      limite: x.limite,
       inicio: x.inicio,
-      temporada_id: x.temporadaId,
+      desfecho: x.desfecho,
       arquivado: x.arquivado,
       criada_em: x.criadaEm,
       editada_em: x.editadaEm,
     });
 
   for (const m of d.marcas)
-    por('desafios_dia', { desafio_id: m.desafioId, data: m.data, marcada_em: m.marcadaEm });
+    por('desafios_dia', {
+      desafio_id: m.desafioId,
+      data: m.data,
+      marcada_em: m.marcadaEm,
+    });
 
   return L;
 }
 
 // { tabela: { chave: linha } } → db
 const deLinhas = (L) =>
-  desafiosDeLinhas(Object.fromEntries(ORDEM.map((t) => [t, Object.values(L?.[t] || {})])));
+  desafiosDeLinhas(
+    Object.fromEntries(ORDEM.map((t) => [t, Object.values(L?.[t] || {})]))
+  );
 
 // Base guardada no aparelho passa pela mesma limpeza do db antes de comparar: mudança só de formato nunca vira "pendente"
 const baseNormal = (b) => b;
@@ -177,7 +174,10 @@ async function enviar() {
           await enviarMesclado(sb, {
             tabela: t,
             chaves: DESAFIO_TABELAS[t],
-            up: mud.up[t].map((l) => ({ local: l, base: base?.[t]?.[chaveDe(t, l)] ?? null })),
+            up: mud.up[t].map((l) => ({
+              local: l,
+              base: base?.[t]?.[chaveDe(t, l)] ?? null,
+            })),
             usuarioId: u.id,
             vooChave: K_VOO(u.id),
           })
@@ -206,7 +206,8 @@ async function enviar() {
 
     for (const t of ORDEM)
       for (const [k, f] of Object.entries(finais[t])) {
-        if (!intocada(t, k) || JSON.stringify(f) === JSON.stringify(agora[t][k])) continue;
+        if (!intocada(t, k) || JSON.stringify(f) === JSON.stringify(agora[t][k]))
+          continue;
         mudouAqui = true;
 
         if (f) L[t][k] = f;
@@ -353,8 +354,7 @@ function novoIdDesafios() {
   return [...n].map((x) => A[x % A.length]).join('');
 }
 
-const temporadaPorId = (id) => db?.temporadas.find((t) => t.id === id) || null,
-  desafioPorId = (id) => db?.desafios.find((x) => x.id === id) || null;
+const desafioPorId = (id) => db?.desafios.find((x) => x.id === id) || null;
 
 const SEM_DB = { ok: false, erro: 'Ainda carregando.' };
 
@@ -364,93 +364,17 @@ function mudarDb(d) {
   gravar();
 }
 
-function criarTemporada(entrada) {
-  if (!db) return SEM_DB;
-  const v = validarTemporada(entrada, hojeAqui());
-
-  if (!v.ok) return v;
-  const agora = instanteAgora(),
-    temporada = {
-      id: novoIdDesafios(),
-      ...v.valor,
-      arquivada: false,
-      criadaEm: agora,
-      editadaEm: agora,
-    };
-
-  mudarDb({ ...db, temporadas: [...db.temporadas, temporada] });
-
-  return { ok: true, temporada: temporadaPorId(temporada.id) };
-}
-
-// campos: titulo, dias e inicio (os que faltam ficam como estão)
-function editarTemporada(id, campos) {
-  const t = temporadaPorId(id);
-
-  if (!t) return { ok: false, erro: 'Temporada não encontrada.' };
-  const v = validarTemporada({ ...t, ...campos }, hojeAqui());
-
-  if (!v.ok) return v;
-
-  mudarDb({
-    ...db,
-    temporadas: db.temporadas.map((x) =>
-      x.id === id ? { ...x, ...v.valor, editadaEm: instanteAgora() } : x
-    ),
-  });
-
-  return { ok: true, temporada: temporadaPorId(id) };
-}
-
-function arquivarTemporada(id, arquivada = true) {
-  const t = temporadaPorId(id);
-
-  if (!t) return { ok: false, erro: 'Temporada não encontrada.' };
-
-  if (t.arquivada !== !!arquivada)
-    mudarDb({
-      ...db,
-      temporadas: db.temporadas.map((x) =>
-        x.id === id ? { ...x, arquivada: !!arquivada, editadaEm: instanteAgora() } : x
-      ),
-    });
-
-  return { ok: true, temporada: temporadaPorId(id) };
-}
-
-// Apagar a temporada não apaga os desafios dela: ficam sem temporada
-function apagarTemporada(id) {
-  if (!temporadaPorId(id)) return { ok: false, erro: 'Temporada não encontrada.' };
-  const agora = instanteAgora();
-
-  mudarDb({
-    ...db,
-    temporadas: db.temporadas.filter((t) => t.id !== id),
-    desafios: db.desafios.map((x) =>
-      x.temporadaId === id ? { ...x, temporadaId: null, editadaEm: agora } : x
-    ),
-  });
-
-  return { ok: true };
-}
-
-// Temporada escolhida que não existe aqui: erro (nunca liga o desafio a uma temporada que a tela não mostra)
-const temporadaInvalida = (v) =>
-  v.valor.temporadaId && !temporadaPorId(v.valor.temporadaId)
-    ? { ok: false, campo: 'temporadaId', erro: 'Temporada não encontrada.' }
-    : null;
-
 function criarDesafio(entrada) {
   if (!db) return SEM_DB;
   const v = validarDesafio(entrada, hojeAqui());
 
   if (!v.ok) return v;
 
-  if (temporadaInvalida(v)) return temporadaInvalida(v);
   const agora = instanteAgora(),
     desafio = {
       id: novoIdDesafios(),
       ...v.valor,
+      desfecho: null,
       arquivado: false,
       criadaEm: agora,
       editadaEm: agora,
@@ -461,7 +385,7 @@ function criarDesafio(entrada) {
   return { ok: true, desafio: desafioPorId(desafio.id) };
 }
 
-// campos: titulo, tipo, dias, inicio e temporadaId (os que faltam ficam como estão; temporadaId null tira da temporada)
+// campos: titulo, tipo, dias, manutencao, limite e inicio (os que faltam ficam como estão)
 function editarDesafio(id, campos) {
   const x = desafioPorId(id);
 
@@ -469,8 +393,6 @@ function editarDesafio(id, campos) {
   const v = validarDesafio({ ...x, ...campos }, hojeAqui());
 
   if (!v.ok) return v;
-
-  if (temporadaInvalida(v)) return temporadaInvalida(v);
 
   mudarDb({
     ...db,
@@ -498,18 +420,20 @@ function arquivarDesafio(id, arquivado = true) {
   return { ok: true, desafio: desafioPorId(id) };
 }
 
-// Recomeçar: o início vira hoje. As marcas da tentativa anterior ficam (nunca se apaga dado); antes do início, não contam.
+// Recomeçar: o início vira hoje (e o desfecho volta a vazio). As marcas da tentativa anterior ficam (nunca se apaga dado); antes do início, não contam.
 function recomecarDesafio(id) {
   const x = desafioPorId(id),
     hoje = hojeAqui();
 
   if (!x) return { ok: false, erro: 'Desafio não encontrado.' };
 
-  if (x.inicio !== hoje)
+  if (x.inicio !== hoje || x.desfecho)
     mudarDb({
       ...db,
       desafios: db.desafios.map((y) =>
-        y.id === id ? { ...y, inicio: hoje, editadaEm: instanteAgora() } : y
+        y.id === id
+          ? { ...y, inicio: hoje, desfecho: null, editadaEm: instanteAgora() }
+          : y
       ),
     });
 
@@ -529,7 +453,7 @@ function apagarDesafio(id) {
   return { ok: true };
 }
 
-// Marcar o dia como cumprido ("fiz" ou "aguentei"). Só dias do desafio até hoje (dia futuro não se marca). Marcar de novo o
+// Marcar o dia: o que aconteceu ("fiz", no fazer, ou "cedi", no parar). Só dias do desafio até hoje (dia futuro não se marca). Marcar de novo o
 // mesmo dia não muda nada (a linha é a mesma: o toque repetido não duplica); ja: true quando já estava marcado.
 function marcarDia(desafioId, data = hojeAqui()) {
   const x = desafioPorId(desafioId),
@@ -540,7 +464,10 @@ function marcarDia(desafioId, data = hojeAqui()) {
   if (!desafioDataOk(data) || data > hoje)
     return { ok: false, erro: 'Só dá para marcar até hoje.' };
 
-  if (data < x.inicio || data > desafioFim(x.inicio, x.dias))
+  if (
+    data < x.inicio ||
+    (x.desfecho !== 'habito' && data > desafioFim(x.inicio, x.dias + x.manutencao))
+  )
     return { ok: false, erro: 'Esse dia não é do desafio.' };
 
   if (db.marcas.some((m) => m.desafioId === desafioId && m.data === data))
@@ -565,4 +492,24 @@ function desmarcarDia(desafioId, data = hojeAqui()) {
     });
 
   return { ok: true };
+}
+
+// Desfecho no fim do desafio: habito (a regra da manutenção segue, sem fim) ou encerrado (sai da página inicial). null desfaz.
+function decidirDesafio(id, desfecho) {
+  const x = desafioPorId(id);
+
+  if (!x) return { ok: false, erro: 'Desafio não encontrado.' };
+
+  if (desfecho !== null && !DESAFIO_DESFECHOS.includes(desfecho))
+    return { ok: false, erro: 'Escolha: hábito fixo ou encerrar.' };
+
+  if (x.desfecho !== desfecho)
+    mudarDb({
+      ...db,
+      desafios: db.desafios.map((y) =>
+        y.id === id ? { ...y, desfecho, editadaEm: instanteAgora() } : y
+      ),
+    });
+
+  return { ok: true, desafio: desafioPorId(id) };
 }
