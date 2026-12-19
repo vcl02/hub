@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#1B1E21" />
+    <meta name="color-scheme" content="dark" />
+    <title>Biblioteca de Conhecimento</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/biblioteca-192.png" />
+    <link rel="apple-touch-icon" href="icons/biblioteca-192.png" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="../base/tokens.css" />
+    <link rel="stylesheet" href="../base/componentes.css" />
+    <link rel="stylesheet" href="css/biblioteca.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="view" id="acervo" hidden>
+        <header class="topo">
+          <!-- Hub: volta à página inicial (../), que abre os outros apps -->
+          <a class="bt-ic" href="../" id="i-hub" title="Hub" aria-label="Hub">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path
+                d="M9.9 9.9 6.6 6.6M14.1 9.9l3.3-3.3M9.9 14.1l-3.3 3.3M14.1 14.1l3.3 3.3"
+              />
+              <circle cx="5" cy="5" r="2" fill="currentColor" />
+              <circle cx="19" cy="5" r="2" fill="currentColor" />
+              <circle cx="5" cy="19" r="2" fill="currentColor" />
+              <circle cx="19" cy="19" r="2" fill="currentColor" />
+            </svg>
+          </a>
+          <h1>Biblioteca de Conhecimento</h1>
+          <button class="bt-ic" id="atualizar" aria-label="Atualizar" title="Atualizar">
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M20 10a8.25 8.25 0 1 0-.7 6M20 4v6h-6" />
+            </svg>
+          </button>
+        </header>
+        <input
+          class="campo"
+          id="busca"
+          type="search"
+          placeholder="Pesquisar títulos, resumos e falas"
+          aria-label="Pesquisar na biblioteca"
+          maxlength="220"
+        />
+        <select class="campo" id="categoria" aria-label="Categoria">
+          <option value="">Todas as categorias</option>
+        </select>
+        <div id="lista" class="view"></div>
+        <p id="estado" class="muted" role="status"></p>
+        <button id="mais" class="btn" hidden>Carregar mais</button>
+      </section>
+      <p id="aviso" role="alert"></p>
+    </main>
+    <dialog id="detalhe" class="modal" aria-labelledby="titulo">
+      <div class="modal-topo">
+        <h2 id="titulo"></h2>
+        <button class="bt-ic" aria-label="Fechar" id="fechar">×</button>
+      </div>
+      <div class="view">
+        <div id="dados" class="muted"></div>
+        <div id="tags"></div>
+        <h3 class="sec">Resumo</h3>
+        <div id="resumo"></div>
+        <h3 class="sec">Transcrição completa</h3>
+        <div id="fala"></div>
+        <a id="original" target="_blank" rel="noopener noreferrer"
+          >Abrir vídeo original ↗</a
+        >
+        <button id="apagar" class="btn perigo">
+          <span>Excluir conteúdo</span><strong>Toque de novo para excluir</strong>
+        </button>
+        <div id="erro" role="alert"></div>
+      </div>
+    </dialog>
+    <script src="../supabase.js"></script>
+    <script src="../base/nucleo.js"></script>
+    <script src="../base/ultimo.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/util.js"></script>
+    <script src="js/banco.js"></script>
+    <script src="js/telas.js"></script>
+    <script src="js/bootstrap.js"></script>
+  </body>
+</html>

@@ -82,7 +82,7 @@ test('um hábito por linha (os de habitos.js, o Fin pela Besteira); cada um apon
   ); // mesma lista e ordem do habitos.js
   assert.deepEqual(
     atalhos.map((a) => a.href),
-    ['notas/?nota=temp', 'notas/?nota=favoritas', 'notas/']
+    ['notas/?nota=temp', 'notas/?nota=favoritas', 'notas/', 'biblioteca/']
   ); // a linha das notas: Temp e Fav pequenos e o app Notas (o Fin virou o hábito Besteira)
 
   for (const { href, icone, cor } of [...habitos, ...atalhos]) {
@@ -137,7 +137,16 @@ const marcaDoHub = (conteudo) => {
 };
 
 test('cada app volta para o hub (../) pelo botão com a mesma marca em traço', () => {
-  for (const app of ['fin', 'tr', 'al', 'corpo', 'agua', 'notas', 'desafios']) {
+  for (const app of [
+    'fin',
+    'tr',
+    'al',
+    'corpo',
+    'agua',
+    'notas',
+    'desafios',
+    'biblioteca',
+  ]) {
     const marca = marcaDoHub(ler(`${app}/index.html`));
 
     assert.equal(marca.botao.tag, 'a', app);
@@ -155,7 +164,16 @@ test('tema escuro único: hub, fin e os módulos na base com o mesmo fundo', () 
     etiquetas(conteudo).find((e) => e.tag === 'meta' && e.attrs.name === nome)?.attrs
       .content;
 
-  for (const app of ['fin', 'tr', 'al', 'corpo', 'agua', 'notas', 'desafios'])
+  for (const app of [
+    'fin',
+    'tr',
+    'al',
+    'corpo',
+    'agua',
+    'notas',
+    'desafios',
+    'biblioteca',
+  ])
     assert.ok(
       etiquetas(ler(`${app}/index.html`)).some(
         (e) =>
@@ -188,6 +206,7 @@ test('tema escuro único: hub, fin e os módulos na base com o mesmo fundo', () 
     'agua/index.html',
     'notas/index.html',
     'desafios/index.html',
+    'biblioteca/index.html',
   ])
     assert.equal(tema(ler(arquivo), 'theme-color').toLowerCase(), '#1b1e21', arquivo);
   assert.equal(tema(html, 'color-scheme'), 'dark');
@@ -212,6 +231,7 @@ test('service workers dividem a origem sem apagar o cache um do outro: cada app 
     'agua-estatico',
     'notas-estatico',
     'desafios-estatico',
+    'biblioteca-estatico',
     'fin-estatico',
   ];
 
@@ -222,6 +242,7 @@ test('service workers dividem a origem sem apagar o cache um do outro: cada app 
     ['agua/sw.js', 'agua-'],
     ['notas/sw.js', 'notas-'],
     ['desafios/sw.js', 'desafios-'],
+    ['biblioteca/sw.js', 'biblioteca-'],
   ]) {
     const sw = rodarSw(path.join(RAIZ, arquivo), {
       existentes: [...todos, prefixo + 'velho', prefixo + 'outro'],
@@ -443,6 +464,7 @@ test('?volta só leva para a pasta de um app da página (hábito ou atalho do hu
     'agua/?dia=2026-10-18#y',
     'notas/?nota=abc123', // atalho da doca (o app Notas), não hábito
     'desafios/', // a seção Desafios (data-pasta), sem linha fixa no index.html
+    'biblioteca/?id=abc',
   ])
     assert.equal(volta('?volta=' + encodeURIComponent(ok)), ok, ok);
 
@@ -819,6 +841,7 @@ test('núcleo comum (base/nucleo.js): com cabeçalho, carregado uma vez pela pá
     ['agua/index.html', 'agua/sw.js', '../base/nucleo.js'],
     ['notas/index.html', 'notas/sw.js', '../base/nucleo.js'],
     ['desafios/index.html', 'desafios/sw.js', '../base/nucleo.js'],
+    ['biblioteca/index.html', 'biblioteca/sw.js', '../base/nucleo.js'],
   ]) {
     assert.equal(scriptsDe(ler(pagina)).filter((s) => s === src).length, 1, pagina);
 
@@ -842,6 +865,7 @@ test('app anterior (base/ultimo.js): todo app o carrega uma vez e guarda no serv
     ['agua/index.html', 'agua/sw.js'],
     ['notas/index.html', 'notas/sw.js'],
     ['desafios/index.html', 'desafios/sw.js'],
+    ['biblioteca/index.html', 'biblioteca/sw.js'],
     ['fin/index.html', 'fin/service-worker.js'],
   ]) {
     assert.equal(
@@ -920,7 +944,7 @@ test('base comum: tokens e componentes existem, a referência carrega os dois e 
   );
   assert.deepEqual(
     [...ref.matchAll(/<h1>([^<]+)<\/h1>/g)].map((m) => m[1]),
-    ['Alimentação', 'Água', 'Corpo', 'Treino', 'Fin']
+    ['Alimentação', 'Biblioteca de Conhecimento', 'Água', 'Corpo', 'Treino', 'Fin']
   ); // o texto dos títulos da página de referência (um documento)
 });
 
@@ -944,7 +968,10 @@ test('módulos na base comum só usam as cores da base: todo var(--x) do CSS, do
   const modulos = {
     '': ['hub.css'],
     ...Object.fromEntries(
-      ['agua', 'corpo', 'al', 'tr', 'fin', 'notas', 'desafios'].map((a) => [a, cssDe(a)])
+      ['agua', 'corpo', 'al', 'tr', 'fin', 'notas', 'desafios', 'biblioteca'].map((a) => [
+        a,
+        cssDe(a),
+      ])
     ),
   };
 
@@ -993,6 +1020,7 @@ test('cada app abre com os próprios arquivos: todo src e href relativo do index
     'agua/',
     'notas/',
     'desafios/',
+    'biblioteca/',
   ]) {
     const base = path.join(RAIZ, pasta);
 

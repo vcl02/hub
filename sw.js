@@ -21,6 +21,7 @@ const ARQUIVOS_ESTATICOS = [
   './manifest.webmanifest',
   './icons/hub.svg',
   './icons/anotacoes.svg',
+  './biblioteca/icons/biblioteca-192.png',
   './icons/hub-32.png',
   './icons/hub-180.png',
   './icons/hub-192.png',

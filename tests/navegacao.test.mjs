@@ -125,6 +125,7 @@ test('entrou no hub: login no tema escuro, os apps abrem direto com a mesma sess
     'Temp', // a linha das notas, sem hábito; a Agenda não tem cartão (abre pela data)
     'Fav',
     'Notas',
+    'Biblioteca',
     'Treino',
     'Alimentação',
     'Corpo (Peso e Sono)',
@@ -542,4 +543,69 @@ test('Água sem sessão: login no hub e volta pra Água, que abre com a mesma se
   assert.deepEqual(faltando, []);
   assert.deepEqual(erros, []);
   await ctx.close();
+});
+
+test('Biblioteca: link do bot passa pelo login, pesquisa combinada e exclusão confirmada', async (t) => {
+  const id = '11111111-1111-4111-8111-111111111111';
+  const { ctx, pg, erros, faltando } = await abrir(base + 'biblioteca/?id=' + id);
+
+  t.after(() => ctx.close());
+  pg.setDefaultTimeout(6000);
+  await pg.setViewportSize({ width: 360, height: 740 });
+
+  const item = {
+    id,
+    category_id: 'a',
+    status: 'completed',
+    created_at: '2026-01-01T00:00:00Z',
+    title: 'Pão',
+    keywords: ['forno'],
+    summary: 'Preparo',
+    transcription: '<b>misture</b>',
+    original_url: 'https://www.tiktok.com/@abc/video/123',
+  };
+
+  let apagado = false;
+  const pedidos = [];
+
+  await ctx.route(/supabase\.co\/rest\/v1\/knowledge_/, async (r) => {
+    const req = r.request(),
+      u = new URL(req.url());
+
+    if (u.pathname.endsWith('categories'))
+      return r.fulfill({ json: [{ id: 'a', name: 'Receitas' }] });
+    pedidos.push(u.searchParams);
+
+    if (req.method() === 'DELETE') {
+      apagado = true;
+
+      return r.fulfill({ json: { id } });
+    }
+
+    return r.fulfill({ json: u.searchParams.has('id') ? item : apagado ? [] : [item] });
+  });
+  await entrar(pg, 'eu@teste.com', 'senha123');
+  await pg.waitForSelector('#detalhe[open]');
+  assert.equal(await pg.textContent('#fala'), item.transcription);
+  assert.equal(await pg.getAttribute('#original', 'href'), item.original_url);
+  await pg.click('#fechar');
+  await pg.selectOption('#categoria', 'a');
+  const busca = pg.waitForResponse((r) => new URL(r.url()).searchParams.has('search'));
+
+  await pg.fill('#busca', 'misture');
+  await busca;
+  const pedido = pedidos.find((p) => p.has('search'));
+
+  assert.equal(pedido.get('category_id'), 'eq.a');
+  assert.equal(pedido.get('search'), 'wfts(portuguese).misture');
+  assert.equal(pedido.get('select').includes('transcription'), false);
+  await pg.click('#lista button');
+  await pg.click('#apagar');
+  assert.equal(apagado, false);
+  await pg.click('#apagar');
+  await pg.getByText('Nenhum resultado.', { exact: false }).waitFor();
+  assert.equal(apagado, true);
+  assert.equal(pedidos.at(-2).get('id'), 'eq.' + id);
+  assert.deepEqual(erros, []);
+  assert.deepEqual(faltando, []);
 });

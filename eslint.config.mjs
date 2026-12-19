@@ -7,7 +7,19 @@ import globals from 'globals';
 // declaram no topo. Em vez de desligar o no-undef, o que cada arquivo enxerga é a lista dos
 // scripts que o index.html da página carrega (menos ele mesmo, por causa do no-redeclare).
 const RAIZ = import.meta.dirname;
-const PAGINAS = ['.', 'fin', 'tr', 'al', 'corpo', 'agua', 'notas', 'desafios'];
+
+const PAGINAS = [
+  '.',
+  'fin',
+  'tr',
+  'al',
+  'corpo',
+  'agua',
+  'notas',
+  'desafios',
+  'biblioteca',
+];
+
 // Bibliotecas que chegam por <script> de terceiros (não são arquivos do hub).
 const DE_TERCEIROS = { supabase: 'readonly', Chart: 'readonly' };
 

@@ -1,0 +1,73 @@
+:root {
+  --cor: #69dccf;
+}
+#lista .cartao {
+  text-align: left;
+  gap: var(--e-2);
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  cursor: pointer;
+  line-height: 1.45;
+}
+#lista .cartao:hover,
+#lista .cartao:focus-visible {
+  border-color: var(--cor);
+}
+#lista b {
+  font: 700 var(--t-lg)/1.12 var(--display);
+}
+#lista .metadados {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2);
+  font-size: var(--t-sm);
+}
+.categoria,
+#original {
+  color: var(--cor);
+}
+.completed {
+  color: var(--ok);
+}
+.processing,
+.pending {
+  color: var(--aviso);
+}
+.failed,
+#erro,
+#aviso {
+  color: var(--erro);
+}
+.tags,
+#tags {
+  color: var(--cor);
+  font-size: var(--t-sm);
+}
+#detalhe {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+#resumo,
+#fala {
+  white-space: pre-wrap;
+}
+#detalhe .modal-topo {
+  margin-bottom: var(--e-3);
+}
+#apagar:not(.armado) strong,
+#apagar.armado span,
+:is(#erro, #estado, #aviso, #tags):empty {
+  display: none;
+}
+#apagar.armado {
+  background: var(--erro);
+  color: var(--on-cor);
+}
+#fechar {
+  font-size: var(--t-xl);
+}
+#estado {
+  text-align: center;
+}

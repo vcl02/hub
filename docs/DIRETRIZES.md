@@ -1,6 +1,6 @@
 # Diretrizes gerais do hub
 
-Valem para a página inicial (raiz) e para todos os apps (`fin/`, `tr/`, `al/`, `corpo/`, `agua/`, `notas/`, `desafios/`).
+Valem para a página inicial (raiz) e para todos os apps (`fin/`, `tr/`, `al/`, `corpo/`, `agua/`, `notas/`, `desafios/`, `biblioteca/`).
 Aqui fica só o que se repete.
 O que é de um projeto fica na seção **Infraestrutura** do `AGENTS.md` dele (Migrations, Testes, Pacotes, Backups, Domínio), com a resolução própria.
 Projeto que foge de uma diretriz escreve a exceção no próprio `AGENTS.md` e o motivo no próprio `docs/DECISOES.md`.
@@ -8,16 +8,17 @@ Pedido explícito do mantenedor vence tudo.
 
 ## Projetos
 
-| Projeto              | Pasta       | Endereço         | Tabelas próprias                                                           | Migrations            | Edge Function    |
-| -------------------- | ----------- | ---------------- | -------------------------------------------------------------------------- | --------------------- | ---------------- |
-| Hub (página inicial) | raiz        | `/hub/`          | `hub_historico` (as dos apps, só lê)                                       | `migrations/` 00 a 03 | —                |
-| Fin                  | `fin/`      | `/hub/fin/`      | `fin`, `fin_ciclo`, `fin_meta`, `fin_historico`                            | 00 a 41               | `captura-nubank` |
-| Treino               | `tr/`       | `/hub/tr/`       | `tr_exercicio`, `tr_variacao`, `tr_registro`, `tr_treino`                  | 00 a 07               | —                |
-| Alimentação          | `al/`       | `/hub/al/`       | `al_item`, `al_registro`, `al_dia`, `al_marmita`, `al_uso`                 | 00 a 04               | `al-estimar`     |
-| Corpo                | `corpo/`    | `/hub/corpo/`    | `corpo_medida`, `corpo_dia`                                                | 00 a 05               | —                |
-| Água                 | `agua/`     | `/hub/agua/`     | `agua_dia`, `push_inscricao`, `push_chave`, `push_agendado`, `push_ultimo` | 00 a 02               | `agua-lembrete`  |
-| Notas                | `notas/`    | `/hub/notas/`    | `notas_nota`                                                               | 00 a 02               | —                |
-| Desafios             | `desafios/` | `/hub/desafios/` | `desafios_desafio`, `desafios_dia`                                         | 00                    | —                |
+| Projeto              | Pasta         | Endereço           | Tabelas próprias                                                           | Migrations            | Edge Function    |
+| -------------------- | ------------- | ------------------ | -------------------------------------------------------------------------- | --------------------- | ---------------- |
+| Hub (página inicial) | raiz          | `/hub/`            | `hub_historico` (as dos apps, só lê)                                       | `migrations/` 00 a 03 | —                |
+| Fin                  | `fin/`        | `/hub/fin/`        | `fin`, `fin_ciclo`, `fin_meta`, `fin_historico`                            | 00 a 41               | `captura-nubank` |
+| Treino               | `tr/`         | `/hub/tr/`         | `tr_exercicio`, `tr_variacao`, `tr_registro`, `tr_treino`                  | 00 a 07               | —                |
+| Alimentação          | `al/`         | `/hub/al/`         | `al_item`, `al_registro`, `al_dia`, `al_marmita`, `al_uso`                 | 00 a 04               | `al-estimar`     |
+| Corpo                | `corpo/`      | `/hub/corpo/`      | `corpo_medida`, `corpo_dia`                                                | 00 a 05               | —                |
+| Água                 | `agua/`       | `/hub/agua/`       | `agua_dia`, `push_inscricao`, `push_chave`, `push_agendado`, `push_ultimo` | 00 a 02               | `agua-lembrete`  |
+| Notas                | `notas/`      | `/hub/notas/`      | `notas_nota`                                                               | 00 a 02               | —                |
+| Desafios             | `desafios/`   | `/hub/desafios/`   | `desafios_desafio`, `desafios_dia`                                         | 00                    | —                |
+| Biblioteca           | `biblioteca/` | `/hub/biblioteca/` | `knowledge_categories`, `knowledge_contents`                               | 00                    | —                |
 
 Todos usam o mesmo projeto Supabase e a mesma conta `DONO`.
 
@@ -97,6 +98,7 @@ Todo projeto tem os três (o teste `tests/documentacao.test.mjs` confere):
   | Água           | `tests/funcoes.test.mjs`, `tests/notificacoes.test.mjs`; pela raiz (`repetidas`, `regras-apps`: lembretes, limpeza do db)                                                                                                                                                                                 | `tests/agua.test.mjs`                                                                                                                                                                                                                                                                                                  | `tests/estrutura.test.mjs`                                                                       | `tests/funcao.test.mjs` (`agua-lembrete`) |
   | Notas          | `tests/funcoes.test.mjs` (parágrafos e Markdown da conversa, favoritas, endereço, data, limpeza do db, ordem entre vizinhas e `moverNota`, envio da nota inteira com nuvem falsa, gravação condicional e cópia de conflito); `tests/editor-decoracoes.test.mjs` (formatação ao vivo do PC, sem navegador) | `tests/notas.test.mjs` (conversa no celular, `?nota=`, Esc, arrastar a alça com o dedo, Alt+↓ na alça, favoritar até a Favoritas); `tests/editor.test.mjs` (CodeMirror no PC: Ctrl+D, Ctrl+X, gravar sozinho, troca da nuvem sem desfazer, Ctrl+C da linha, formatação, Alt+S, botão do meio, Ctrl+↑/↓, título da aba) | `tests/estrutura.test.mjs` (ordem de carga, service worker, bootstrap, migrations 00 a 02 e RLS) | —                                         |
   | Desafios       | `tests/regras.test.mjs` (estado de cada desafio, validação, limpeza do db, `desafiosDeHoje`); `tests/banco.test.mjs` (ações e envio com a nuvem falsa da raiz)                                                                                                                                            | —                                                                                                                                                                                                                                                                                                                      | pela raiz (`hub.test.mjs`: marca do hub, tema, service worker, núcleo, app anterior)             | —                                         |
+  | Biblioteca     | `tests/banco.test.mjs` (filtros, links e exclusão)                                                                                                                                                                                                                                                        | pela raiz (`tests/navegacao.test.mjs`)                                                                                                                                                                                                                                                                                 | pela raiz (`tests/hub.test.mjs`)                                                                 | —                                         |
 
 - **Prioridade dos testes (regra geral, a pedido do mantenedor, 31/10/2026), em todo projeto:**
   1. **Código: a função rodando.** Primeira escolha sempre. A função é tirada do próprio arquivo publicado e roda com dados fixos, sem navegador (`tests/funcoes.mjs` na raiz, `fin/tests/helpers/carregar-funcoes.js` no Fin), e o teste confere o que ela devolve ou grava. Regra, conta, validação, formato antigo, sincronização, o que vai no payload: tudo aqui. Lógica presa num handler de tela? Extraia a parte pura para uma função e teste ela.
@@ -110,7 +112,7 @@ Todo projeto tem os três (o teste `tests/documentacao.test.mjs` confere):
 - **Estilo de todo o repositório (raiz):** `npm run lint` (ESLint), `npm run format:check` (Prettier) e `npm run editorconfig` (`scripts/editorconfig.mjs`). `npm run validar` roda os três e `npm test`, nessa ordem.
   O GitHub Actions roda os mesmos passos (ESLint, Prettier, EditorConfig e `scripts/check.mjs`); o push falha se um deles falhar.
   O `scripts/editorconfig.mjs` não tem dependência: confere UTF-8 sem BOM, LF, newline final, sem espaço no fim e sem tab na indentação, contra o `.editorconfig` mais próximo de cada arquivo (raiz, `fin/` ou `tr/`). Não confere o tamanho da indentação, que é do Prettier. Ignora `supabase.js`, `tr/supabase.js`, `notas/vendor/codemirror.js` (cópias de terceiros) e `fin/tasker/` (exportação do Tasker, com tab). Por que não `editorconfig-checker`: `docs/DECISOES.md` da raiz (01/11/2026).
-  Na raiz roda tudo, **os testes da raiz e os seis apps ao mesmo tempo** (cada um com o próprio servidor numa porta livre e o próprio Chromium; a saída de cada um sai inteira, com o tempo): ~55 s, o tempo do mais lento. Arquivo de navegador que passa de ~20 s vale dividir por assunto (o Node roda arquivos diferentes ao mesmo tempo): foi assim com `tr/tests/dias.test.mjs`. O GitHub Actions (`.github/workflows/validacao.yml`) roda o mesmo em todo push.
+  Na raiz roda tudo, **os testes da raiz e os apps ao mesmo tempo** (cada um com o próprio servidor numa porta livre e o próprio Chromium; a saída de cada um sai inteira, com o tempo): ~55 s, o tempo do mais lento. Arquivo de navegador que passa de ~20 s vale dividir por assunto (o Node roda arquivos diferentes ao mesmo tempo): foi assim com `tr/tests/dias.test.mjs`. O GitHub Actions (`.github/workflows/validacao.yml`) roda o mesmo em todo push.
 - Supabase falso imita o banco no que o app depende: ids numéricos, defaults de coluna (ex.: `fin_meta.status`), e `atraso` nas escritas para testar o toque repetido com o pedido no ar.
 - **Sem espera fixa** (`waitForTimeout`): espere a condição (`waitForFunction` no dado salvo, na tela trocada, em `document.getAnimations()` sem animação rodando, como no `arrastar` de `tr/tests/helpers/app.mjs`). Espera fixa só onde o teste é justamente o tempo real (o 0,5 s do toque repetido na Água) ou a prova de que algo **não** aconteceu (um 2º pedido que não chegou).
 - **Gravar e conferir sem corrida:** depois de uma ação que grava, espere o dado chegar ao Supabase falso (`esperar(() => …)` no helper do Fin) e só então a rede ficar quieta (`ocioso()`): o app pede o token antes de mandar, e a recarga em segundo plano redesenha a tela. Esperar só a rede quieta, ou um valor que o próprio teste escreveu, passa antes da gravação e falha quando a máquina está cheia. Campo digitado só grava ao sair dele (Tab), como no celular: saia antes do próximo passo. Teste novo de navegador: rode 5 vezes com a máquina ocupada antes de dar por estável.
@@ -187,7 +189,7 @@ Nenhum app, workflow ou script faz backup automático; mudar isso é decisão no
 ## 6. Domínios e endereços
 
 - Publicação: GitHub Pages do `vcl02/hub`, sem domínio próprio (não há `CNAME`): `https://vcl02.github.io/hub/`, endereço que os testes da Água usam.
-  Cada app numa subpasta (`/hub/fin/`, `/hub/tr/`, `/hub/al/`, `/hub/corpo/`, `/hub/agua/`, `/hub/notas/`, `/hub/desafios/`).
+  Cada app numa subpasta (`/hub/fin/`, `/hub/tr/`, `/hub/al/`, `/hub/corpo/`, `/hub/agua/`, `/hub/notas/`, `/hub/desafios/`, `/hub/biblioteca/`).
 - Caminhos sempre relativos (`./`, `../`).
   Nenhum arquivo de app tem o domínio escrito (só os testes); continue assim.
 - Mesma origem para todos: prefixos de `localStorage` e cache por app (ver `../AGENTS.md`).
@@ -251,3 +253,7 @@ Aplicadas em 28/10/2026 pelo mantenedor, num script só pelo SQL Editor do Supab
 Conferidas pelo `SELECT` do fim do script: gatilho `fin_meta_historico`, `hub_historico` com os 10 gatilhos, `push_agendado`, `push_ultimo`, gatilho `agendar_dentes` e o agendamento `dentes-lembrete`.
 
 Resolvidas em 28/10/2026, a pedido do mantenedor: commit e push sempre na `main`; histórico de `fin_meta` (`fin/41`); `supabase-js` 2.118.0 também no Fin; tipos das Edge Functions com versão fixa; sem backup fora do Supabase por enquanto; o plano atual do Supabase não faz backup.
+
+### Biblioteca de Conhecimento
+
+Crie o login dedicado uma única vez conforme o cabeçalho de `biblioteca/migrations/00-biblioteca.sql` e aplique o arquivo antes de iniciar o worker privado. Sem histórico ou cópia no aparelho para os textos da Biblioteca.

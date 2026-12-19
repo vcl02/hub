@@ -25,6 +25,7 @@ test('ultimo: o mapa cobre os apps do hub, cada um com cor e ícone', () => {
   assert.deepEqual(Object.keys(u.ULTIMO_APPS).sort(), [
     'agua',
     'al',
+    'biblioteca',
     'corpo',
     'desafios',
     'fin',
