@@ -8,7 +8,7 @@ Consulte o guia da raiz, `docs/REGRAS.md` e `docs/DECISOES.md`. Scripts clássic
 
 Resolução de `../docs/DIRETRIZES.md`.
 
-- **Migrations:** crie o login dedicado conforme o cabeçalho de `migrations/00-biblioteca.sql`, atribua a senha em privado e aplique a migration no projeto do Hub.
+- **Migrations:** crie o login dedicado conforme o cabeçalho de `migrations/00-biblioteca.sql`, atribua a senha em privado e aplique as migrations 00 e 01 nessa ordem no projeto do Hub (PostgreSQL 17 ou superior).
 - **Testes:** nesta pasta rode `node scripts/check.mjs`. A raiz também cobre login, busca, detalhe e exclusão em `tests/navegacao.test.mjs` e a estrutura em `tests/hub.test.mjs`.
 - **Pacotes:** cliente Supabase e ferramentas da raiz.
 - **Backups:** código no GitHub. Conteúdos só no banco, sem cópia local ou gatilhos de histórico.

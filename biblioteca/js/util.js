@@ -28,9 +28,18 @@ function palavras(item) {
   return (item.keywords || []).map((p) => '#' + p).join('  ');
 }
 
+function tipoConteudo(item) {
+  if (item.content_type === 'image') return 'Foto';
+
+  if (item.content_type === 'carousel') return 'Carrossel';
+
+  return 'Vídeo';
+}
+
 function recebido(item) {
   return (
-    'TikTok · ' +
+    tipoConteudo(item) +
+    ' · TikTok · ' +
     new Date(item.created_at).toLocaleString('pt-BR', {
       dateStyle: 'short',
       timeStyle: 'short',

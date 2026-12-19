@@ -561,6 +561,7 @@ test('Biblioteca: link do bot passa pelo login, pesquisa combinada e exclusão c
     title: 'Pão',
     keywords: ['forno'],
     summary: 'Preparo',
+    content_type: 'video',
     transcription: '<b>misture</b>',
     original_url: 'https://www.tiktok.com/@abc/video/123',
   };
@@ -586,9 +587,36 @@ test('Biblioteca: link do bot passa pelo login, pesquisa combinada e exclusão c
   });
   await entrar(pg, 'eu@teste.com', 'senha123');
   await pg.waitForSelector('#detalhe[open]');
+  assert.equal(await pg.textContent('#rotulo-texto'), 'Transcrição completa');
   assert.equal(await pg.textContent('#fala'), item.transcription);
   assert.equal(await pg.getAttribute('#original', 'href'), item.original_url);
   await pg.click('#fechar');
+
+  for (const [tipo, nome] of [
+    ['image', 'Foto'],
+    ['carousel', 'Carrossel'],
+  ]) {
+    Object.assign(item, {
+      content_type: tipo,
+      extracted_text: '<b>foto</b>\nsegunda linha',
+      original_url: 'https://www.tiktok.com/@abc/photo/123',
+    });
+    await pg.click('#atualizar');
+    await pg
+      .locator('#lista button')
+      .filter({ hasText: nome + ' · TikTok' })
+      .click();
+    await pg.waitForSelector('#detalhe[open]');
+    assert.equal(await pg.textContent('#fala'), item.extracted_text);
+    assert.equal(await pg.textContent('#rotulo-texto'), 'Texto extraído');
+    assert.equal(await pg.getAttribute('#original', 'href'), item.original_url);
+    assert.equal(
+      await pg.textContent('#original'),
+      'Abrir ' + nome.toLowerCase() + ' original ↗'
+    );
+    await pg.click('#fechar');
+  }
+
   await pg.selectOption('#categoria', 'a');
   const busca = pg.waitForResponse((r) => new URL(r.url()).searchParams.has('search'));
 
@@ -599,6 +627,8 @@ test('Biblioteca: link do bot passa pelo login, pesquisa combinada e exclusão c
   assert.equal(pedido.get('category_id'), 'eq.a');
   assert.equal(pedido.get('search'), 'wfts(portuguese).misture');
   assert.equal(pedido.get('select').includes('transcription'), false);
+  assert.equal(pedido.get('select').includes('extracted_text'), false);
+  assert.ok(pedido.get('select').includes('content_type'));
   await pg.click('#lista button');
   await pg.click('#apagar');
   assert.equal(apagado, false);

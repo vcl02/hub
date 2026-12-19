@@ -25,7 +25,7 @@ function cartaoConteudo(item) {
     elemento('span', 'categoria', nomeCategoria(item)),
     elemento('span', item.status, situacoes[item.status])
   );
-  botao.append(topo, elemento('b', '', item.title || 'Vídeo do TikTok'));
+  botao.append(topo, elemento('b', '', item.title || tipoConteudo(item) + ' do TikTok'));
   const texto = item.summary || item.error_message;
 
   if (texto)
@@ -66,7 +66,7 @@ async function carregarLista(mais = false) {
       ? ''
       : $('busca').value.trim() || $('categoria').value
         ? 'Nenhum resultado. Tente outra busca ou categoria.'
-        : 'Compartilhe um vídeo do TikTok com o bot no Telegram para começar.';
+        : 'Compartilhe um vídeo, foto ou carrossel do TikTok com o bot no Telegram para começar.';
   } catch {
     if (consulta === atual) {
       $('estado').textContent =
@@ -109,7 +109,7 @@ async function abrirConteudo(id) {
     const item = await lerConteudo(id);
 
     if (atual !== abertura || $('acervo').hidden) return;
-    $('titulo').textContent = item.title || 'Vídeo do TikTok';
+    $('titulo').textContent = item.title || tipoConteudo(item) + ' do TikTok';
     $('dados').textContent = [
       nomeCategoria(item),
       situacoes[item.status],
@@ -118,8 +118,16 @@ async function abrirConteudo(id) {
     $('tags').textContent = palavras(item);
     $('resumo').textContent =
       item.summary || item.error_message || 'Aguardando processamento.';
-    $('fala').textContent = item.transcription || 'Transcrição indisponível.';
+    const imagem = item.content_type === 'image' || item.content_type === 'carousel';
+
+    $('rotulo-texto').textContent = imagem ? 'Texto extraído' : 'Transcrição completa';
+    $('fala').textContent = imagem
+      ? item.extracted_text || 'Texto indisponível.'
+      : item.transcription || 'Transcrição indisponível.';
     const link = linkOriginal(item.original_url);
+
+    $('original').textContent =
+      'Abrir ' + tipoConteudo(item).toLowerCase() + ' original ↗';
 
     $('original').hidden = !link;
 
