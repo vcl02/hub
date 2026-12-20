@@ -41,7 +41,7 @@
 ## Temp
 
 - O card **Temp** (o mesmo visual do Favoritas, com o ícone de caixa de entrada, logo abaixo dele, fora da ordem: não arrasta e não apaga) mostra "Vazia", "1 mensagem" ou "N mensagens" (os parágrafos da nota). Tocar abre a nota Temp (`?nota=temp`).
-- A Temp é uma nota como as outras (conversa no celular, editor no PC, escrever, editar, apagar e favoritar parágrafos, a mesma gravação e o mesmo conflito), com o título fixo **Temp** (o campo não edita). Nasce na primeira vez que é aberta ou que recebe parágrafos; esvaziada, continua.
+- A Temp é uma nota como as outras (conversa no celular, editor no PC, escrever, editar, apagar e favoritar parágrafos, a mesma gravação), com o título fixo **Temp** (o campo não edita). Nasce na primeira vez que é aberta ou que recebe parágrafos; esvaziada, continua. **Nunca vira "Temp (conflito)":** se a nuvem mudou por baixo, a Temp fica com o texto da nuvem, sem os parágrafos que aqui foram apagados ou movidos, e com os que só existem aqui acrescentados no fim. Abrir a Temp traz a nuvem antes.
 
 ## Mover para outra nota
 

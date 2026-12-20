@@ -245,13 +245,25 @@ function criarNota(titulo = '', texto = '') {
 // vista (opcional): a editadaEm da nota quando a tela pegou o texto que está sendo editado. Se a nota mudou por baixo (a nuvem
 // trouxe outra versão enquanto se digitava, aba parada), o texto da tela não sobrescreve a versão que ela não viu: vira uma
 // nota nova "(conflito)" logo abaixo (conflitoNaTela). Devolve false (nada gravado), true ou o id da nota de conflito.
-function salvarNota(id, texto, vista) {
+// A Temp não vira cópia: mescla com o da nuvem (mesclarTexto; textoVisto = o texto que a tela pegou, para saber o que se apagou) e devolve true.
+function salvarNota(id, texto, vista, textoVisto) {
   const n = notaPorId(id),
     t = String(texto).replace(/\r\n?/g, '\n');
 
   if (!n || n.texto === t) return false;
 
-  if (vista !== undefined && vista !== n.editadaEm) return conflitoNaTela(n, n.titulo, t);
+  if (vista !== undefined && vista !== n.editadaEm) {
+    if (id !== ID_TEMP) return conflitoNaTela(n, n.titulo, t);
+
+    // Temp: não vira cópia; junta ao texto da nuvem o que só existe aqui (mesclarTexto) e grava por cima da versão dela
+    n.texto = mesclarTexto(textoVisto, t, n.texto);
+    n.editadaEm = new Date().toISOString();
+    db = preparar(db);
+    gravar();
+
+    return true;
+  }
+
   n.texto = t;
   n.editadaEm = new Date().toISOString();
   db = preparar(db);
@@ -649,6 +661,18 @@ async function enviar(rodada = 0) {
             }
 
         guardarBase(u, l.id, ficou);
+        limparVoo(u, l.id);
+      } else if (l.id === ID_TEMP && notaPorId(l.id)) {
+        // Temp: sem cópia "(conflito)": o texto da nuvem mais o que só existe aqui (mesclarTexto, base = o que este aparelho
+        // conhecia); a nuvem vira a base e a rodada seguinte sobe a mescla pela versão dela
+        const nota = notaPorId(l.id),
+          mesclado = mesclarTexto(b?.texto, l.texto, n.texto);
+
+        nota.titulo = n.titulo;
+        nota.texto = mesclado;
+        nota.editadaEm = mesclado === n.texto ? n.editada_em : new Date().toISOString();
+        mudouDb = true;
+        guardarBase(u, l.id, n);
         limparVoo(u, l.id);
       } else if (notaPorId(l.id)) {
         // conflito: nada se perde (a nuvem fica na original, o daqui numa nota nova, que sobe na rodada seguinte)

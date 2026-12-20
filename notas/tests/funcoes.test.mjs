@@ -38,6 +38,7 @@ const M = carregarArquivos(
     'indicesValidos',
     'moverBlocos',
     'indicesNoTexto',
+    'mesclarTexto',
   ]
 );
 
@@ -411,6 +412,7 @@ function aparelho(nuvem, { local = [], base } = {}) {
       pintarSync: () => {},
       moverBlocos: M.moverBlocos,
       indicesNoTexto: M.indicesNoTexto,
+      mesclarTexto: M.mesclarTexto,
     },
     `__saida.K_BASE = K_BASE;
     __saida.E = {
@@ -1780,4 +1782,59 @@ test('Temp: nota de id fixo "temp" e título "Temp", criada uma vez; fora da lis
     [['Temp', 'y']]
   );
   assert.equal(ap.temPendente(), false);
+});
+
+test('mesclarTexto: parte da nuvem, tira o que a base tinha e aqui saiu, acrescenta no fim o que só existe aqui; sem base, só acrescenta; nada da nuvem se perde', () => {
+  const m = M.mesclarTexto;
+
+  // a nuvem ganhou "c"; aqui se escreveu "d" e se apagou "a"
+  assert.equal(m('a\n\nb', 'b\n\nd', 'a\n\nb\n\nc'), 'b\n\nc\n\nd');
+  // sem base: só acrescenta (nada é apagado)
+  assert.equal(m(undefined, 'b\n\nd', 'a\n\nb\n\nc'), 'a\n\nb\n\nc\n\nd');
+  // o que aqui é igual ao da nuvem não duplica; texto igual não muda
+  assert.equal(m('a', 'a\n\nx', 'a\n\nx'), 'a\n\nx');
+  // parágrafo com várias linhas e ★ vai byte a byte
+  assert.equal(m('a', 'a\n\nl1\nl2 ★', 'a\n\nz'), 'a\n\nz\n\nl1\nl2 ★');
+  // parágrafo que a nuvem mudou não é apagado por ter sido apagado aqui na versão velha
+  assert.equal(m('a', '', 'a2'), 'a2');
+  // tudo vazio
+  assert.equal(m('', '', ''), '');
+});
+
+test('Temp em aba parada: a nuvem mudou e aqui também → sem nota "(conflito)": a Temp fica com o texto da nuvem mais o que só havia aqui, e sobe pela versão da nuvem', async () => {
+  const T0 = { ...naNuvem(nt('temp', 1), { titulo: 'Temp', texto: 'a\n\nb' }) },
+    nuvem = { linhas: [T0] },
+    ap = aparelho(nuvem, {
+      local: [{ ...nt('temp', 1), titulo: 'Temp', texto: 'a\n\nb' }],
+    });
+
+  // outro aparelho acrescentou "c" na nuvem; aqui se apagou "a" e escreveu "d"
+  Object.assign(nuvem.linhas[0], { texto: 'a\n\nb\n\nc', editada_em: OUTRO });
+  ap.salvarNota('temp', 'b\n\nd');
+  await ap.enviar();
+
+  assert.equal(ap.E.db.notas.length, 1);
+  assert.deepEqual(json(ap.E.conflitos), []);
+  assert.equal(nuvem.linhas.length, 1);
+  assert.equal(nuvem.linhas[0].texto, 'b\n\nc\n\nd');
+  assert.equal(ap.notaPorId('temp').texto, 'b\n\nc\n\nd');
+  assert.equal(ap.temPendente(), false);
+});
+
+test('Temp na tela: texto digitado sobre uma versão que a nuvem trocou mescla (com o texto que a tela viu como base) em vez de virar cópia', async () => {
+  const nuvem = { linhas: [naNuvem(nt('temp', 1), { titulo: 'Temp', texto: 'a\n\nb' })] },
+    ap = aparelho(nuvem, {
+      local: [{ ...nt('temp', 1), titulo: 'Temp', texto: 'a\n\nb' }],
+    });
+
+  const vista = ap.notaPorId('temp').editadaEm;
+
+  Object.assign(nuvem.linhas[0], { texto: 'a\n\nb\n\nc', editada_em: OUTRO });
+  await ap.atualizar();
+  assert.equal(ap.notaPorId('temp').texto, 'a\n\nb\n\nc');
+
+  assert.equal(ap.salvarNota('temp', 'b\n\nd', vista, 'a\n\nb'), true);
+  assert.equal(ap.notaPorId('temp').texto, 'b\n\nc\n\nd');
+  assert.equal(ap.E.db.notas.length, 1);
+  assert.deepEqual(json(ap.E.conflitos), []);
 });

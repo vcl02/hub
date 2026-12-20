@@ -107,6 +107,29 @@ function copiarBlocos(texto, indices) {
     .join('\n\n');
 }
 
+// Mescla a Temp (a nuvem mudou por baixo de uma edição daqui): parte do texto da nuvem, tira dele os parágrafos que a base
+// tinha e aqui foram removidos (apagados ou movidos), e acrescenta no fim, byte a byte, os que só existem aqui (nem na nuvem
+// nem na base). Nada que a nuvem trouxe se perde, e nada que se escreveu aqui. Sem base (desconhecida), só acrescenta.
+function mesclarTexto(base, local, nuvem) {
+  const txt = (t) => blocos(t).map((b) => b.texto),
+    noBase = new Set(txt(base)),
+    noLocal = new Set(txt(local)),
+    naNuvem = new Set(txt(nuvem)),
+    saem = blocos(nuvem)
+      .map((b, i) => (noBase.has(b.texto) && !noLocal.has(b.texto) ? i : -1))
+      .filter((i) => i >= 0);
+
+  let t = apagarBlocos(nuvem, saem);
+
+  for (const p of txt(local))
+    if (!naNuvem.has(p) && !noBase.has(p)) {
+      t = acrescentarBloco(t, p);
+      naNuvem.add(p);
+    }
+
+  return t;
+}
+
 // ===== Mover parágrafos para outra nota (como o encaminhar do WhatsApp, mas sem deixar cópia) =====
 // Os índices que valem no texto: inteiros dentro da faixa, sem repetição, em ordem crescente
 const indicesValidos = (texto, indices) => {

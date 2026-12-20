@@ -328,6 +328,7 @@ function abrirNota(id, empilhar = true) {
   if (!n) return;
   notaNaUrl(id, empilhar);
   aberta = id;
+  if (id === ID_TEMP) atualizar(); // a Temp é a mais mexida: traz a nuvem ao abrir (a mescla cobre o que escapar)
   emFavoritas = false;
   favSel.clear();
   $('v-fav').hidden = true;
@@ -474,7 +475,7 @@ function salvarAgora() {
   if (!aberta || modo !== 'editor' || !editor) return;
 
   const texto = textoDoEditor(),
-    r = salvarNota(aberta, texto, vistaDoTexto(notaPorId(aberta))),
+    r = salvarNota(aberta, texto, vistaDoTexto(notaPorId(aberta)), textoBase),
     n = notaPorId(aberta);
 
   if (typeof r === 'string') {
@@ -484,6 +485,12 @@ function salvarAgora() {
     trocarTextoDoEditor(n.texto);
     receberAvisos();
   } else if (n && n.texto === texto) pegarTexto(n);
+  else if (r && n) {
+    // Temp mesclada com a nuvem: o editor passa a mostrar o texto mesclado
+    mostrado = n.texto;
+    pegarTexto(n);
+    trocarTextoDoEditor(n.texto);
+  }
 
   if (r) desenharTitulo();
 }
@@ -614,7 +621,7 @@ function gravarConversa(
   irProFim = false,
   vista = vistaDoTexto(notaPorId(aberta))
 ) {
-  const r = salvarNota(aberta, texto, vista),
+  const r = salvarNota(aberta, texto, vista, textoBase),
     n = notaPorId(aberta);
 
   mostrado = n?.texto ?? texto;
