@@ -328,6 +328,7 @@ function abrirNota(id, empilhar = true) {
   if (!n) return;
   notaNaUrl(id, empilhar);
   aberta = id;
+
   if (id === ID_TEMP) atualizar(); // a Temp é a mais mexida: traz a nuvem ao abrir (a mescla cobre o que escapar)
   emFavoritas = false;
   favSel.clear();
