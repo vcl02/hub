@@ -391,6 +391,7 @@ test('cada hábito entra no app no dia selecionado na tela inicial: num dia ante
   await pg.reload();
   await entrar(pg, 'eu@teste.com', 'senha123');
   await pg.waitForSelector('#v-apps:not([hidden])');
+  await pg.waitForSelector('#h-anterior:not([disabled])'); // os dados da nuvem chegam depois da tela: sem eles o primeiro dia é hoje e o botão fica desativado
   await pausarRelogio(pg, horario);
 
   // O que cada app mostra ao abrir: o dia em que ele entrou
