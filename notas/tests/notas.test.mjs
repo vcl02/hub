@@ -723,6 +723,8 @@ test('celular: abrir a Temp direto pelo endereço (atalho do Hub) mede a janela 
   // a janela encolhe (teclado ou barras do sistema): o corpo acompanha e o campo continua à vista
   await pg.setViewportSize({ width: 390, height: 600 });
   await pg.waitForFunction(() => innerHeight === 600);
+  await pg.clock.runFor(100); // o evento resize sai no próximo quadro (relógio pausado)
+  await pg.waitForFunction(() => document.body.getBoundingClientRect().height === 600);
   m = await medidas();
   assert.equal(m.corpo, 600);
   assert.ok(m.form <= 600 && m.enviar <= 600);
