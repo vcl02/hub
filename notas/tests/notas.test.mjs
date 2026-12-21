@@ -697,3 +697,34 @@ test('celular: o card Temp (igual ao Favoritas, logo abaixo) abre a nota Temp; e
   assert.deepEqual(erros, []);
   await ctx.close();
 });
+
+test('celular: abrir a Temp direto pelo endereço (atalho do Hub) mede a janela de verdade (--altura-tela = innerHeight) e o campo de baixo e o botão enviar ficam dentro da tela, também depois de a janela mudar de altura', async () => {
+  const { ctx, pg } = await abrirApp({ busca: '?nota=temp' });
+
+  await pg.waitForSelector('#conversa:not([hidden])');
+
+  const medidas = () =>
+    pg.evaluate(() => ({
+      h: innerHeight,
+      altura: getComputedStyle(document.documentElement).getPropertyValue(
+        '--altura-tela'
+      ),
+      corpo: document.body.getBoundingClientRect().height,
+      form: document.querySelector('#c-form').getBoundingClientRect().bottom,
+      enviar: document.querySelector('#c-enviar').getBoundingClientRect().bottom,
+    }));
+
+  let m = await medidas();
+
+  assert.equal(m.altura.trim(), m.h + 'px');
+  assert.equal(m.corpo, m.h);
+  assert.ok(m.form <= m.h && m.enviar <= m.h);
+
+  // a janela encolhe (teclado ou barras do sistema): o corpo acompanha e o campo continua à vista
+  await pg.setViewportSize({ width: 390, height: 600 });
+  await pg.waitForFunction(() => innerHeight === 600);
+  m = await medidas();
+  assert.equal(m.corpo, 600);
+  assert.ok(m.form <= 600 && m.enviar <= 600);
+  await ctx.close();
+});

@@ -145,6 +145,10 @@ body.arrastando-lista .alca {
 body.aberta {
   height: 100vh;
   height: 100dvh;
+  height: var(
+    --altura-tela,
+    100dvh
+  ); /* a área visível medida em js/telas.js (ajustarAltura) */
   overflow: hidden;
 }
 .nota {

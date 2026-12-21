@@ -1343,3 +1343,20 @@ addEventListener('pagehide', salvarTudoAgora);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') salvarTudoAgora();
 });
+
+// ===== Altura da tela =====
+// No Android, ao abrir a nota direto pelo atalho do Hub (Temp e Fav), a altura em dvh pode valer mais que a área visível
+// (as barras do sistema ainda não assentaram) e empurra o campo de baixo para fora da tela. A página mede a janela de verdade
+// (innerHeight, que já desconta o teclado: interactive-widget=resizes-content) ao abrir, ao girar, ao redimensionar e de novo
+// logo depois de abrir, e o CSS usa essa medida (--altura-tela) no lugar do dvh.
+function ajustarAltura() {
+  document.documentElement.style.setProperty('--altura-tela', innerHeight + 'px');
+}
+
+ajustarAltura();
+addEventListener('resize', ajustarAltura);
+addEventListener('orientationchange', ajustarAltura);
+addEventListener('pageshow', ajustarAltura);
+visualViewport?.addEventListener('resize', ajustarAltura);
+
+for (const ms of [100, 400, 1200, 3000]) setTimeout(ajustarAltura, ms);
